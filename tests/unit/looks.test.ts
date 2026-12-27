@@ -18,6 +18,30 @@ describe('how players look', () => {
     });
   });
 
+  it('CHR-17 Bob always has the same skin tone, a white shirt, a blue cap, shorts in his team’s colour, and no beard', () => {
+    const channels = (color: number) => [16, 8, 0].map((s) => (color >> s) & 255);
+    const skins = new Set<number>();
+    for (const team of [0xd7263d, 0x2456b0])
+      for (const id of [0, 1, 2, 3]) {
+        const look = modelLook({
+          id,
+          kind: 'older-man',
+          shirt: team,
+          picked: null,
+          firstSkin: id % 3,
+          bob: true,
+        });
+        expect(look).toMatchObject({ body: 'male', build: 'bob', shorts: team, beard: false });
+        skins.add(look.skin);
+        expect(look.trousers).toBeFalsy();
+        expect(look.glasses).toBeFalsy();
+        expect(Math.min(...channels(look.shirt))).toBeGreaterThan(220);
+        const [r, g, b] = channels(look.cap!);
+        expect(b).toBeGreaterThan(Math.max(r!, g!) * 1.5);
+      }
+    expect([...skins]).toEqual([SKINS[2]!.color]);
+  });
+
   it('CHR-16 computers each get a skin tone of their own, hair to suit, and older ones go grey', () => {
     const four = (kind: (typeof KINDS)[number]['value']) =>
       [0, 1, 2, 3].map((id) => modelLook({ id, kind, shirt: 1, picked: null, firstSkin: 2 }));
