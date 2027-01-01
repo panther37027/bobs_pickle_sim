@@ -2,16 +2,13 @@
 // for publishing as a claude.ai artifact (see CLAUDE.md → "Preview page").
 //
 // - relative asset paths (base "./") so it works at any URL
-// - development mode, so the Tuning panel is included
-// - opens on the title screen (its moving view is the only thing drawn until a match starts)
-// - HUD shows the branch and commit (VITE_BUILD_LABEL)
+// - its title says which branch and commit it is
 //
 // Usage: npm run preview:page
 import { execSync } from 'node:child_process';
 import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-process.env.NODE_ENV = 'development';
 const { build } = await import('vite');
 
 const git = (cmd) => {
@@ -31,9 +28,7 @@ const label = `preview · ${branch} @ ${sha}${dirty}`;
 const outDir = resolve('.preview');
 rmSync(outDir, { recursive: true, force: true });
 
-process.env.VITE_BUILD_LABEL = label;
 await build({
-  mode: 'development',
   base: './',
   logLevel: 'warn',
   build: { outDir, emptyOutDir: true, sourcemap: false },
@@ -61,12 +56,11 @@ try {
 // Page title and the search description artifact pages need.
 const indexPath = resolve(outDir, 'index.html');
 const description =
-  'Preview build of a 3D browser pickleball game in development: singles or doubles against ' +
-  'the computer or a friend, in a gym, at a beach or on two real-world courts, with animated ' +
-  'character models. It opens on the title screen, whose background slowly circles the court.';
+  'Preview of a 3D pickleball simulator for teaching: eight situations about shot choice, each to ' +
+  'play, pause, rewind, slow down and compare, with the path of the ball drawn in the air.';
 const html = readFileSync(indexPath, 'utf8').replace(
   /<title>[^<]*<\/title>/,
-  `<title>Pickleball 1226 preview</title>\n    <meta name="claude:search" content="${description}" />`,
+  `<title>Bob’s Pickle Sim preview</title>\n    <meta name="claude:search" content="${description}" />`,
 );
 writeFileSync(indexPath, html);
 
