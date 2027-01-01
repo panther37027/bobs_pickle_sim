@@ -1,0 +1,105 @@
+# Lessons — plan for 0.2, 0.3 and 0.4
+
+Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
+
+**Status (2027-01-01):** ready to start on 0.2. Nothing here is built yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+
+## A lesson
+
+1. **Watch.** Bob sets the scene, and play freezes just before your shot.
+2. **Choose.** "What would you do here?" Nothing gives the answer away until the student picks. Their choice plays out, and Bob says why it's best, sometimes right, or one to avoid.
+3. **Play.** The same ball comes. The student picks the shot, aims and times it, and the opponents respond.
+4. **Review.** A slow-motion replay with the student's path beside Bob's, and one tip. The lesson is finished with 3 good shots out of 5.
+
+## Releases
+
+| Release        | What's in it                                                             | Needs |
+| -------------- | ------------------------------------------------------------------------ | ----- |
+| **0.2 Choose** | Steps 1 and 2 for all eight situations, and a lesson list with ticks     | –     |
+| **0.3 Play**   | Steps 3 and 4 for the dink, the third shot and the serve                 | 0.2   |
+| **0.4 Finish** | Steps 3 and 4 for the other five, a mixed quiz, tuning, and real devices | 0.3   |
+
+0.3 is the riskiest: hitting the ball has to feel fair.
+
+## Working assumptions
+
+Build to these unless Dan changes them.
+
+- Running is automatic. Students choose, aim and time the shot; they don't steer.
+- To hit: tap or click the court to aim, then Dink, Drive or Lob. It's slower for beginners.
+- Progress stays on the device. No accounts, names or data collection.
+- The opening screen offers **Coach** or **Learn**. Existing links, such as `#third-shot/drop`, still open the coach's tool.
+- What Bob says about the ball is checked by a test, as in `SIT-06`.
+
+## 0.2 Choose
+
+### Known problems to solve first
+
+- **The speed-up can't freeze as it is.** Its two choices begin with different balls (a high dink and a low one), so there's no shared moment to ask the question. In the other seven, every choice is the same up to your shot. Suggested: ask about each ball in turn, "Attack this one, or dink it?", which needs a dink added as an answer to each.
+- **The lob has no "best" choice**, only "sometimes" and "avoid". The lesson can't assume there's one right answer.
+- **Some names give the answer away**, such as "Drop, too high" and "Pop-up". These are also badly hit shots rather than decisions. Learn needs its own wording for them, or should leave them out of the question.
+- **The page gives it away too.** `Panel.situation` shows each verdict in words and colour, `PathView` colours the key shot by its verdict, and the best choice is usually listed first. In Learn, all three must wait until the student picks.
+- **So can the player's swing.** The film starts your stroke before the hit, so freeze before the swing begins, not at the hit.
+
+### Tasks
+
+| ID        | Task                                                                                                                                                                                                                    | Mostly in                                      | Needs      |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ---------- |
+| **0.2-A** | **Lesson content.** Questions and answer wording for all eight, including the speed-up and lob fixes above. Keep the coach's tool working the same.                                                                     | `src/teach/situations.ts`                      | –          |
+| **0.2-B** | **Lesson steps.** Pure logic, no page: watch → frozen → picked → explained, try another answer, next lesson. Works out the moment to freeze.                                                                            | new `src/teach/lesson.ts`, `timeline.ts`       | –          |
+| **0.2-C** | **Progress.** Which lessons are done, saved on the device. Carries on without saving if storage is blocked or its contents are broken.                                                                                  | new `src/teach/progress.ts`                    | –          |
+| **0.2-D** | **Coach or Learn, and links.** The opening screen, a link for each lesson, and a way back. Old links still open the coach's tool.                                                                                       | `src/main.ts`, `src/ui/`                       | –          |
+| **0.2-E** | **Lesson screens.** The lesson list with ticks, the question with its answers, and Bob's explanation. Verdicts, colours and order hidden until the pick. Works by keyboard and touch, on phones, tablets and computers. | new files in `src/ui/`, `panel.ts`, `paths.ts` | A, B, C, D |
+
+A, B, C and D can be worked on at the same time. D and E both change `main.ts`, so E comes after D.
+
+### Done when
+
+- A student can go through all eight lessons from the list without a coach, and come back later to find their ticks.
+- Nothing on the screen or in the link gives the answer away before they pick.
+- Everything the coach's tool did in v0.1 still works.
+
+### Tests to add
+
+| ID       | Checks                                                                                        |
+| -------- | --------------------------------------------------------------------------------------------- |
+| `LSN-01` | In every lesson, the ball and all four players are the same for every answer up to the freeze |
+| `LSN-02` | The freeze comes before your swing starts                                                     |
+| `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained          |
+| `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh              |
+| `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload               |
+| `E2E-11` | No verdict, in words, colour or link, before the pick                                         |
+| `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                        |
+| `E2E-23` | A lesson by touch, with everything on the screen and big enough to tap                        |
+
+Add each to [`QA_CHECKLIST.md`](QA_CHECKLIST.md) in the pull request that adds the test.
+
+## 0.3 Play
+
+Break this into tasks when 0.2 is done. Start with the dink alone, and have people try it before doing the third shot and the serve.
+
+- **Hitting.** `playOut` is pure, so a student's shot can take the place of the planned one: their aim becomes `to`, and their button becomes the shot type. The game engine already has timing grades (`gradeFor` in `src/sim/game.ts`) and errors that depend on them (`applyShotError` in `src/sim/shots.ts`).
+- **Opponents.** They need to respond to shots nobody planned. `src/sim/ai.ts` has the game's computer players.
+- **Players.** A film is made for a whole take before it's shown. A student's shot isn't known until they hit it, so the rest has to be filmed then, without a visible pause.
+- **Review.** Both paths, slowed down, and one tip that's true of what just happened.
+
+**Before 0.3 begins:** a pickleball coach should read Bob's advice. It's common coaching advice written by Claude, and no coach has checked it yet.
+
+## 0.4 Finish
+
+- Play and review for the return, the reset, the speed-up, the lob and the smash.
+- A mixed quiz across all the situations.
+- Tuning, and a check on real phones and tablets.
+
+## Still to decide (Dan)
+
+- What counts as a good shot for "3 out of 5": where it lands, the choice, the timing, or all of them? Needed for 0.3.
+- Does any answer finish a 0.2 lesson, or only a good one? Until decided: any answer, once Bob has explained it.
+
+## Working on it
+
+1. Take a task, and tell the others, so two people don't change the same files.
+2. Branch from `main`. Set-up and commands are in the [README](../README.md#run-it-locally).
+3. Add tests with IDs, as above. `src/sim/` stays pure: no three.js, no page, no `Math.random`.
+4. Run `npm run check`, then open a pull request into `main`. All of CI must pass.
+5. Merging puts it on the live site straight away, so an unfinished feature mustn't be reachable from the page.

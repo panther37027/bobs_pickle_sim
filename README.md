@@ -4,7 +4,7 @@ A 3D pickleball simulator for teaching. Pick a situation, play it, pause it, run
 
 **Open it:** https://panther37027.github.io/bobs_pickle_sim/
 
-> Status: **v0.1.0** — eight situations about shot choice and ball flight, for a coach to show or a student to explore. Next: lessons where the student plays the shot.
+> Status: **v0.1.0** — eight situations about shot choice and ball flight, for a coach to show or a student to explore. Next: lessons where the student plays the shot ([the plan, and tasks to pick up](docs/LESSONS.md)).
 
 It grew out of [pickleball_1226](https://github.com/panther37027/pickleball_1226), and uses its ball physics, players and locations.
 
@@ -60,7 +60,7 @@ src/audio/    sounds
 src/ui/       the panels, credits, looks, links
 src/main.ts   joins it all together
 tests/        unit/ (Vitest) · soak/ (whole computer-played games) · e2e/ (Playwright)
-docs/         plan, checklists
+docs/         plan, lessons to build next, checklists
 ```
 
 ## License

@@ -12,8 +12,27 @@
 
 ## Next — Lessons
 
-- [ ] The student picks a choice before seeing the verdict
-- [ ] The student plays the shot, and Bob says what happened
+The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
+
+### v0.2 — Choose
+
+- [ ] 0.2-A Lesson content, with the speed-up and the lob sorted out
+- [ ] 0.2-B Lesson steps, and the moment to freeze
+- [ ] 0.2-C Progress saved on the device
+- [ ] 0.2-D Coach or Learn, and links
+- [ ] 0.2-E Lesson screens
+
+### v0.3 — Play
+
+- [ ] Bob’s advice read by a coach first
+- [ ] The dink, tried by real people
+- [ ] The third shot and the serve
+
+### v0.4 — Finish
+
+- [ ] The other five situations
+- [ ] Mixed quiz
+- [ ] Tuning, and real devices
 
 ## Every change
 

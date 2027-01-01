@@ -5,7 +5,7 @@
 Teaching pickleball, in two ways (Dan, 2027-01-01):
 
 1. **A coach shows students** (v0.1): set up a situation, play it, pause, rewind and explain.
-2. **Students on their own** (next): lessons with Bob, built from the same situations, where the student plays the shot.
+2. **Students on their own** (next): lessons with Bob, built from the same situations, where the student plays the shot. The plan is in [`LESSONS.md`](LESSONS.md).
 
 It teaches **shot choice and ball flight** first. Positioning, rules and scoring, and swing technique may come later.
 
