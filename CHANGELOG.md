@@ -2,6 +2,10 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## Unreleased
+
+- Questions and answers for the eight lessons to come (0.2-A). Nothing on the page uses them yet.
+
 ## v0.1.0 — 2027-01-01
 
 ### Added

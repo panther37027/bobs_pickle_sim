@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** ready to start on 0.2. Nothing here is built yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2-A, the lesson content, is done: see [What 0.2-A settled](#what-02-a-settled). Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -41,6 +41,16 @@ Build to these unless Dan changes them.
 - **The page gives it away too.** `Panel.situation` shows each verdict in words and colour, `PathView` colours the key shot by its verdict, and the best choice is usually listed first. In Learn, all three must wait until the student picks.
 - **So can the player's swing.** The film starts your stroke before the hit, so freeze before the swing begins, not at the hit.
 
+### What 0.2-A settled
+
+The content is in `src/teach/questions.ts`. `LESSONS` has one lesson for each situation, and each question has a `scene`, what to `ask`, and its `answers` in the order to show them.
+
+- **The speed-up** is two questions, one for each ball: attack it, or dink it?
+- **The lob** is now a choice between the lob (“sometimes”) and a dink (“best”). The short lob isn't an answer.
+- **Mishits** (“Drop, too high”, “Pop-up” and the short lob) aren't answers. Each is its question's `slip`, to show afterwards if wanted.
+- **Three new dinks** are only in lessons. The coach's tool doesn't show them.
+- **For 0.2-E:** up to the freeze, show `scene` and not the shots' own notes, which say what you're about to do (“This time you hit it hard”).
+
 ### Tasks
 
 | ID        | Task                                                                                                                                                                                                                    | Mostly in                                      | Needs      |
@@ -61,16 +71,18 @@ A, B, C and D can be worked on at the same time. D and E both change `main.ts`, 
 
 ### Tests to add
 
-| ID       | Checks                                                                                        |
-| -------- | --------------------------------------------------------------------------------------------- |
-| `LSN-01` | In every lesson, the ball and all four players are the same for every answer up to the freeze |
-| `LSN-02` | The freeze comes before your swing starts                                                     |
-| `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained          |
-| `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh              |
-| `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload               |
-| `E2E-11` | No verdict, in words, colour or link, before the pick                                         |
-| `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                        |
-| `E2E-23` | A lesson by touch, with everything on the screen and big enough to tap                        |
+| ID       | Checks                                                                                               |
+| -------- | ---------------------------------------------------------------------------------------------------- |
+| `LSN-01` | In every lesson, the ball and all four players are the same for every answer until you hit it (done) |
+| `LSN-02` | The freeze comes before your swing starts                                                            |
+| `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained                 |
+| `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh                     |
+| `LSN-05` | Every situation has a lesson, and its wording doesn't give the answer away (done)                    |
+| `LSN-06` | What the questions and the lesson-only shots say about the ball is true (done)                       |
+| `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload                      |
+| `E2E-11` | No verdict, in words, colour or link, before the pick                                                |
+| `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                               |
+| `E2E-23` | A lesson by touch, with everything on the screen and big enough to tap                               |
 
 Add each to [`QA_CHECKLIST.md`](QA_CHECKLIST.md) in the pull request that adds the test.
 

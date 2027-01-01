@@ -20,6 +20,12 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `SIT-05` The ball never jumps, and events come in order
 - `SIT-06` What Bob says about the ball is true
 
+### Lesson questions — `tests/unit/questions.test.ts`
+
+- `LSN-01` The ball and all four players are the same for every answer until you hit it
+- `LSN-05` Every situation has a lesson, and its wording doesn’t give the answer away
+- `LSN-06` What the questions and the lesson-only shots say about the ball is true
+
 ### Playing, words and views — `tests/unit/timeline.test.ts`
 
 - `TIM-01` Plays to the end at the speed asked, reporting each event once
