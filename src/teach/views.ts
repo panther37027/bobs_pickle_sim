@@ -12,7 +12,7 @@ export const VIEWS: readonly { id: ViewId; label: string }[] = [
   { id: 'them', label: 'Their end' },
 ];
 
-/** `you` is where the player being taught starts out (at the near end). */
+/** `you` is the furthest back the player being taught goes (at the near end). */
 export function viewPose(id: ViewId, you: Spot): CameraPose {
   switch (id) {
     case 'you':

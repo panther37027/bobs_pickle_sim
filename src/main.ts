@@ -14,7 +14,14 @@ import { type VenueHandle, type VenueId, emptyVenue, loadVenue } from './render/
 import { HALF_WIDTH } from './sim/court';
 import { clamp } from './sim/num';
 import { DEFAULT_PHYSICS } from './sim/physics';
-import { type Choice, type Situation, type Take, type TakeEvent, playOut } from './sim/situation';
+import {
+  type Choice,
+  type Situation,
+  type Spot,
+  type Take,
+  type TakeEvent,
+  playOut,
+} from './sim/situation';
 import { SHIRTS, buildCast } from './teach/cast';
 import { Film } from './teach/film';
 import { PathView } from './teach/paths';
@@ -160,9 +167,18 @@ function arrive(): void {
   if (goal) aim(goal);
   goal = null;
 }
+/** The furthest back you go in any of a situation's choices, so the view from behind keeps you in it. */
+function backmost(s: Situation): Spot {
+  const { x, z } = s.start[s.focus]!;
+  const hits = s.choices.flatMap((c) => {
+    const played = takeOf(s, c);
+    return played.hits.filter((h) => h.by === s.focus).map((h) => played.feetAt(h.by, h.t).z);
+  });
+  return { x, z: Math.max(z, ...hits) };
+}
 function lookFrom(id: ViewId): void {
   view = id;
-  const pose = viewPose(id, situation.start[situation.focus]!);
+  const pose = viewPose(id, backmost(situation));
   // From behind you isn't a view of the whole court, so a narrow window needn't widen it.
   const aspect = frameView();
   goal = id === 'you' ? pose : fitCourt(pose, aspect);
