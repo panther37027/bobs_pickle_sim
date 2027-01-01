@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import type { GameAssets } from './assets';
 import { type PoseTweak, bakeFigure, crowdMotion, watchers } from './crowd';
 import { MODEL_HAIR_COLORS, type ModelLook } from './figure';
-import { hatToday } from './partyHats';
 import { SKINS } from './skin';
 import { std } from './venueKit';
 
@@ -76,7 +75,6 @@ export function spectator(
     shorts: pick([0x23262d, 0x34495e, 0x6b5b45]),
     shoes: 0xdddddd,
     aloha: dress === 'aloha',
-    partyHat: hatToday(Math.floor(seed * 1000)),
   };
   // Hands on the knees, or up in front.
   const clip = pick(['Sitting_Idle_Loop', HANDS_UP]);

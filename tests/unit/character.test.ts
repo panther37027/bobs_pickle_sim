@@ -12,7 +12,7 @@ import {
 } from '../../src/render/playerMarks';
 import { CPU_SKINS, PAINTED_SKIN, SKINS } from '../../src/render/skin';
 import { createRng } from '../../src/sim/rng';
-import { TEAM_COLORS } from '../../src/ui/setup';
+import { SHIRTS } from '../../src/teach/cast';
 import { buildPaddle } from '../../src/render/paddle';
 import { type StrokeKind, type Stroke } from '../../src/render/strokes';
 import { vec } from '../../src/sim/vec';
@@ -246,7 +246,7 @@ describe('player marks', () => {
     const four = [0, 1, 2, 3].map(ringColor);
     expect(new Set(four).size).toBe(4);
     expect(four).toEqual([...RING_COLORS]);
-    for (const c of four) expect(TEAM_COLORS.flat()).not.toContain(c);
+    for (const c of four) expect(SHIRTS).not.toContain(c);
   });
 
   it('CHR-10 computer players are fair to tan, each different; people can pick any tone', () => {

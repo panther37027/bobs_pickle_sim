@@ -32,9 +32,9 @@ const { version } = JSON.parse(
   version: string;
 };
 
-// GitHub Pages serves the site from /pickleball_1226/ (build and preview); the dev server uses /.
+// GitHub Pages serves the site from /bobs_pickle_sim/ (build and preview); the dev server uses /.
 export default defineConfig(({ command, isPreview }) => ({
-  base: command === 'build' || isPreview ? '/pickleball_1226/' : '/',
+  base: command === 'build' || isPreview ? '/bobs_pickle_sim/' : '/',
   define: { __APP_VERSION__: JSON.stringify(version) }, // shown on the Credits screen
   plugins: [locationPages()],
   build: { target: 'es2022', sourcemap: true, chunkSizeWarningLimit: 1000 },
@@ -42,7 +42,7 @@ export default defineConfig(({ command, isPreview }) => ({
     include: ['tests/unit/**/*.test.ts'],
     environment: 'node',
     testTimeout: 20_000, // whole-game tests can pass 5 s on a busy laptop
-    // Unit tests only: main.ts, the menus and the drawing itself are covered by the browser tests.
+    // Unit tests only: main.ts, the panel and the drawing itself are covered by the browser tests.
     coverage: { include: ['src/**/*.ts'], reporter: ['text', 'html'] },
   },
 }));

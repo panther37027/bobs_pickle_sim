@@ -1,8 +1,15 @@
 /**
- * Where to play: links that open the game at one location (…/gym, or ?location=gym), and a random
- * location otherwise. Pure logic, so it can be tested; vite.config.ts makes a page for each link.
+ * The locations, and links that open the simulator at one (…/gym, or ?location=gym). Pure logic, so
+ * it can be tested; vite.config.ts makes a page for each link.
  */
-import { VENUE_CHOICES, type VenueId } from './setup';
+import type { VenueId } from '../render/venues';
+
+export const VENUE_CHOICES: readonly { value: VenueId; label: string }[] = [
+  { value: 'gym', label: 'Hillside Gymnasium' },
+  { value: 'tropical', label: 'Tropical resort' },
+  { value: 'wailupe', label: 'Wailupe Valley' },
+  { value: 'jones-farm', label: 'Intel Jones Farm' },
+];
 
 /** Every name that works in a link, and where it goes. */
 export const LOCATION_LINKS: Readonly<Record<string, VenueId>> = {
@@ -36,15 +43,4 @@ export function locationFromUrl(url: {
     find(last) ??
     find(url.hash.replace(/^#\/?/, ''))
   );
-}
-
-/** Any location, each as likely as the others. `r` is a random number, 0 ≤ r < 1. */
-export const randomLocation = (r: number): VenueId =>
-  VENUE_CHOICES[Math.min(VENUE_CHOICES.length - 1, Math.floor(r * VENUE_CHOICES.length))]!.value;
-
-/** The location `step` places along from this one, going round. */
-export function nextLocation(from: VenueId, step: 1 | -1): VenueId {
-  const n = VENUE_CHOICES.length;
-  const i = VENUE_CHOICES.findIndex((v) => v.value === from);
-  return VENUE_CHOICES[(i + step + n) % n]!.value;
 }

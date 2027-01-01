@@ -1,9 +1,8 @@
 {
-  "name": "Pickleball 1226",
-  "short_name": "Pickleball",
-  "description": "3D pickleball: singles or doubles against the computer",
-  "display": "fullscreen",
-  "orientation": "landscape",
+  "name": "Bob’s Pickle Sim",
+  "short_name": "Bob’s Sim",
+  "description": "A 3D pickleball simulator for teaching shots",
+  "display": "standalone",
   "background_color": "#0e1116",
   "theme_color": "#0e1116",
   "icons": [

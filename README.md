@@ -1,23 +1,42 @@
-# pickleball_1226
+# Bob’s Pickle Sim
 
-A 3D browser pickleball game: singles or doubles, any mix of human and CPU players, multiple venues (a gymnasium, a tropical beach, Wailupe Valley and Intel Jones Farm).
+A 3D pickleball simulator for teaching. Pick a situation, play it, pause it, run it back, and compare the choices, with the path of the ball drawn in the air and a word from Bob on every shot.
 
-**Play:** https://panther37027.github.io/pickleball_1226/ (updates on every push to `main`)
+**Open it:** https://panther37027.github.io/bobs_pickle_sim/
 
-> Status: **v1.18.0** — singles and doubles (red/yellow vs blue/green), any mix of people (keyboard for one or two, up to four controllers including Nintendo Switch Pro Controllers and Joy-Cons) and CPUs, touch controls on phones and tablets (one person), full rules, a drop serve, Quaternius character models with animation and whole-body swings and varied body shapes, a coloured ring under each person, a controls screen before each match, named players of all ages, teams that change ends halfway, a frame-rate overlay with a graph (F), four locations with live scoreboards and rare sights (Hillside Gymnasium, a tropical beach, Wailupe Valley and Intel Jones Farm), an end-of-match celebration with stats, recorded paddle sounds.
+> Status: **v0.1.0** — eight situations about shot choice and ball flight, for a coach to show or a student to explore. Next: lessons where the student plays the shot.
 
-### Links to a location
+It grew out of [pickleball_1226](https://github.com/panther37027/pickleball_1226), and uses its ball physics, players and locations.
 
-Add a name to the address to open the game there, on the title screen and as the first choice in Match setup. Without one, each visit starts at a random location.
+## The situations
 
-| Location           | Links                             |
-| ------------------ | --------------------------------- |
-| Hillside Gymnasium | `/gym`, `/hillside`               |
-| Tropical resort    | `/tropical`, `/beach`, `/hawaii`  |
-| Wailupe Valley     | `/wailupe`                        |
-| Intel Jones Farm   | `/jones-farm`, `/jones`, `/intel` |
+| Situation      | Choices                                          | Link          |
+| -------------- | ------------------------------------------------ | ------------- |
+| The serve      | deep, short, high and deep                       | `#serve`      |
+| The return     | deep then go up, short                           | `#return`     |
+| The third shot | drop, drive, drop too high                       | `#third-shot` |
+| The reset      | take the pace off, hit it back hard              | `#reset`      |
+| The dink       | cross-court, straight ahead, pop-up              | `#dink`       |
+| The speed-up   | above the net, below the net                     | `#speed-up`   |
+| The lob        | high and deep, short                             | `#lob`        |
+| The smash      | down the middle, sharp angle, as hard as you can | `#smash`      |
 
-For example https://panther37027.github.io/pickleball_1226/wailupe. `?location=wailupe` works everywhere, including itch.io and the preview page.
+The address always links to what's on screen, such as https://panther37027.github.io/bobs_pickle_sim/#third-shot/drop. A location can go in it too: `/wailupe/#dink`.
+
+The flights come from a physics model, so the speeds and heights are examples, not measurements of real players.
+
+## Keys
+
+| Key   | What it does                 |
+| ----- | ---------------------------- |
+| Space | Play or pause                |
+| ← →   | To the shot before, or after |
+| , .   | Back or on a little          |
+| 1 2 3 | Play that choice             |
+| [ ]   | Situation before, or after   |
+| V     | Next view                    |
+
+Drag the picture to turn it; scroll or pinch to zoom.
 
 ## Run it locally
 
@@ -26,53 +45,24 @@ Requires Node 20+ and git.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm run check      # lint + typecheck + unit tests + build
-npm run e2e        # browser smoke tests (first time: npx playwright install chromium webkit)
+npm run check      # lint + typecheck + unit tests + soak + build
+npm run e2e        # browser tests (first time: npx playwright install chromium webkit)
 ```
-
-## Docs
-
-- [`docs/RELEASE.md`](docs/RELEASE.md) — tagging a release and publishing on itch.io
-- [`docs/PLAN.md`](docs/PLAN.md) — game design, tech stack, assets, hosting, sound, controls, architecture, decisions
-- [`docs/DEV_CHECKLIST.md`](docs/DEV_CHECKLIST.md) — phased development checklist
-- [`docs/QA_CHECKLIST.md`](docs/QA_CHECKLIST.md) — automated test specs and manual QA checklist
-- [`ASSETS.md`](ASSETS.md) — third-party asset licenses · [`CHANGELOG.md`](CHANGELOG.md)
-
-## Stack
-
-Three.js · TypeScript · Vite · Web Audio · Vitest · Playwright · GitHub Actions → GitHub Pages
-
-## Controls
-
-Laptop layout is the default; a numpad layout for Player 2 is in Options.
-
-| Action | Player 1 | Player 2 (laptop, default) | Player 2 (numpad option) |
-| ------ | -------- | -------------------------- | ------------------------ |
-| Move   | W A S D  | Arrow keys                 | Arrow keys               |
-| Dink   | V        | K                          | Numpad 1                 |
-| Drive  | B        | L                          | Numpad 2                 |
-| Lob    | N        | ;                          | Numpad 3                 |
-| Pause  | Esc      | Esc                        | Esc                      |
-
-Up to four gamepads, including Nintendo Switch controllers over Bluetooth (use Chrome or Edge): left stick to move; bottom / left / top face button for dink / drive / lob (Xbox A / X / Y, Switch B / Y / X); Start or + to pause. A Joy-Con pair counts as one controller; a single Joy-Con is held sideways.
-
-On an iPhone, iPad, or Android phone or tablet, held sideways: drag anywhere on the left to move and aim, and tap Dink, Drive or Lob on the right. One person plays; the computer takes the other places.
 
 ## Project layout
 
 ```
-src/sim/      pure game logic (no three.js, no DOM) — unit-tested
-src/render/   three.js scene: a file for each location, the players, the crowd, the cameras
-src/input/    keyboard, controllers and touch
-src/audio/    sounds, bird calls, the called score
-src/ui/       menus, on-screen text, names and looks, settings, frame-rate overlay
-src/main.ts   entry point: runs the match and joins the rest together
-tests/        unit/ (Vitest) · soak/ (whole CPU games) · e2e/ (Playwright)
-public/       files served as they are, including the built models and sounds
-scripts/      asset and preview-page builds
-docs/         plan, checklists, release steps
+src/teach/    the situations, playback, filming the players, ball paths, views, Bob's words
+src/sim/      ball physics, shots and rules, and situation.ts, which plays a situation out
+              (no three.js, no DOM); game.ts, rules.ts and ai.ts are for lessons to come
+src/render/   three.js: the locations, the players, the crowd
+src/audio/    sounds
+src/ui/       the panels, credits, looks, links
+src/main.ts   joins it all together
+tests/        unit/ (Vitest) · soak/ (whole computer-played games) · e2e/ (Playwright)
+docs/         plan, checklists
 ```
 
 ## License
 
-The code is under the [MIT License](LICENSE). Third-party models and sounds in `public/assets/` keep their own licences (CC0, and CC BY 4.0 for the recorded paddle hits, which must be credited): see [`ASSETS.md`](ASSETS.md).
+The code is under the [MIT License](LICENSE). Third-party models and sounds in `public/assets/` keep their own licences: see [`ASSETS.md`](ASSETS.md).

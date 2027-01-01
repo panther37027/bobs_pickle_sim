@@ -1,5 +1,5 @@
 /**
- * Who made what, shown on the Credits screen. Keep this in step with ASSETS.md: everything there
+ * Who made what, shown in Credits. Keep this in step with ASSETS.md: everything there
  * from someone else belongs here too (tests/unit/assets.test.ts checks the authors), and CC BY
  * work must stay for as long as it's used.
  */
@@ -12,7 +12,7 @@ export interface Credit {
   note?: string;
 }
 
-/** The game itself. */
+/** The simulator itself, and the game it grew from. */
 export const MADE_BY = 'Claude and Dan';
 
 export const CREDITS: readonly Credit[] = [

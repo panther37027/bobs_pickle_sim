@@ -1,9 +1,10 @@
-/** How each player's character model looks: from Options for people, and to suit who a CPU is. */
-import { BUILDS } from '../render/age';
-import { HAIRSTYLES, MODEL_HAIR_COLORS, type ModelLook } from '../render/figure';
+/** How each figure looks, to suit who they are. */
+import type { BuildId } from '../render/age';
+import { MODEL_HAIR_COLORS, type ModelLook } from '../render/figure';
 import { CPU_SKINS, SKINS } from '../render/skin';
-import type { Kind } from './names';
-import type { LookChoice } from './settings';
+
+/** What sort of person a figure is. */
+export type Kind = 'male' | 'female' | Exclude<BuildId, 'bob'>;
 
 /** Hair colours by position. */
 const CPU_HAIR_COLORS = [2, 3, 0, 4].map((i) => MODEL_HAIR_COLORS[i]!);
@@ -23,13 +24,6 @@ const BOB_BLUE = 0x1c3f94;
 /** Light tan. */
 const BOB_SKIN = SKINS[2]!.color;
 
-/**
- * How high someone holds the ball to serve, as a share of an adult. For children it's lower than
- * their height alone: their heads are bigger, and the hand over the ball would cover their face.
- */
-export const serveHeight = (kind: Kind): number =>
-  kind === 'boy' || kind === 'girl' ? BUILDS[kind].scale * 0.85 : 1;
-
 export function modelLook(o: {
   /** The player, 0 to 3. */
   id: number;
@@ -37,14 +31,12 @@ export function modelLook(o: {
   shirt: number;
   /** The team's colour: everyone's shorts (or trousers). */
   team: number;
-  /** What a person picked in Options; null for a CPU. */
-  picked: LookChoice | null;
-  /** The first CPU's skin tone; the others take the next ones. */
+  /** The first player's skin tone; the others take the next ones. */
   firstSkin: number;
-  /** Bob of the Hillside gym: see isBob. */
+  /** Bob himself. */
   bob?: boolean;
 }): ModelLook {
-  const { id, kind, picked } = o;
+  const { id, kind } = o;
   const adult = kind === 'male' || kind === 'female';
   const older = kind === 'older-man' || kind === 'older-woman';
   const look: ModelLook = {
@@ -53,11 +45,9 @@ export function modelLook(o: {
     shirt: o.shirt,
     shorts: o.team,
     shoes: 0xe9e9e9,
-    skin: SKINS[picked ? picked.skin : (o.firstSkin + id) % CPU_SKINS]!.color,
-    hair: picked ? (HAIRSTYLES[picked.hair] ?? null) : HAIR_FOR[kind][id % 2]!,
-    hairColor: picked
-      ? MODEL_HAIR_COLORS[picked.hairColor]!
-      : CPU_HAIR_COLORS[id % CPU_HAIR_COLORS.length]!,
+    skin: SKINS[(o.firstSkin + id) % CPU_SKINS]!.color,
+    hair: HAIR_FOR[kind][id % 2]!,
+    hairColor: CPU_HAIR_COLORS[id % CPU_HAIR_COLORS.length]!,
   };
   if (!older) return look;
   // Grey hair, long trousers, and a beard or glasses for some.

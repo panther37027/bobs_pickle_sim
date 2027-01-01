@@ -20,10 +20,9 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: 'http://localhost:4173/pickleball_1226/',
+    baseURL: 'http://localhost:4173/bobs_pickle_sim/',
     trace: 'on-first-retry',
-    // Keeps the title screen's moving view still: it slows every test down in software rendering.
-    // E2E-02 turns it back on.
+    // Views change at once instead of gliding: quicker without a graphics card.
     contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
@@ -45,7 +44,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npx vite build && npx vite preview --port 4173 --strictPort',
-    url: 'http://localhost:4173/pickleball_1226/',
+    url: 'http://localhost:4173/bobs_pickle_sim/',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
