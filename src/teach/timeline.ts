@@ -27,6 +27,11 @@ export class Timeline {
     this.holdAt = null;
   }
 
+  /** The rest turns out differently, from this moment on. Carries on playing. */
+  swap(take: Take): void {
+    this.take = take;
+  }
+
   get length(): number {
     return this.take.length;
   }

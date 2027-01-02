@@ -67,18 +67,44 @@ export interface Cast {
 
 export class Film {
   private readonly pictures: Float32Array[] = [];
+  private readonly yaw: number[];
+  /** The next picture to take: before 0, everyone's still settling. */
+  private next = -Math.round(LEAD_IN * RATE);
 
-  constructor(take: Take, cast: Cast, freeze: Freeze | null = null) {
+  /**
+   * `live` films each moment only as it's first shown, for a take whose end isn't known yet: see
+   * `retake`. The cast can't be in another film until it's finished with.
+   */
+  constructor(
+    private take: Take,
+    private readonly cast: Cast,
+    private freeze: Freeze | null = null,
+    live = false,
+  ) {
+    // Or the same take would look different each time, and a lesson would jump when it's answered.
+    for (const c of [...cast.players, ...cast.watching.map((w) => w.figure)]) c.rewind();
+    this.yaw = cast.players.map((_, p) => (endOf(p) > 0 ? 0 : Math.PI));
+    this.filmTo(live ? 1 : this.last);
+  }
+
+  /** The take has turned out differently from here on. What's been filmed is kept. */
+  retake(take: Take, freeze: Freeze): void {
+    this.take = take;
+    this.freeze = freeze;
+  }
+
+  private get last(): number {
+    return Math.ceil(this.take.length * RATE);
+  }
+
+  private filmTo(last: number): void {
+    const { take, cast, freeze, yaw } = this;
     const { skeleton } = cast.mesh;
     const work = Object.getPrototypeOf(skeleton).update as Skeleton['update'];
     const size = skeleton.bones.length * 16;
-    // Or the same take would look different each time, and a lesson would jump when it's answered.
-    for (const c of [...cast.players, ...cast.watching.map((w) => w.figure)]) c.rewind();
-    const yaw = cast.players.map((_, p) => (endOf(p) > 0 ? 0 : Math.PI));
     const dt = 1 / RATE;
-    const count = Math.ceil(take.length * RATE) + 1;
-    for (let i = -Math.round(LEAD_IN * RATE); i < count; i++) {
-      const t = i * dt;
+    for (; this.next <= last; this.next++) {
+      const t = this.next * dt;
       const ball = take.ballAt(t);
       cast.players.forEach((c, p) => {
         const feet = take.feetAt(p, t);
@@ -107,7 +133,7 @@ export class Film {
         figure.update(spot, ball, t);
         figure.root.updateMatrixWorld(true);
       }
-      if (i < 0) continue;
+      if (this.next < 0) continue;
       work.call(skeleton);
       this.pictures.push(skeleton.boneMatrices!.slice(0, size));
     }
@@ -116,6 +142,7 @@ export class Film {
   /** Put everyone as they are at `t`. */
   show(t: number, mesh: SkinnedMesh): void {
     const { skeleton } = mesh;
+    this.filmTo(Math.min(Math.floor(t * RATE) + 1, this.last));
     const f = clamp(t * RATE, 0, this.pictures.length - 1);
     const i = Math.min(Math.floor(f), this.pictures.length - 2);
     const [a, b] = [this.pictures[i]!, this.pictures[i + 1]!];

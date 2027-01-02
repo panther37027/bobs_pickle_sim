@@ -8,7 +8,7 @@
 - [x] Playback, views, paths, Bob's words (TIM, WRD, VEW, PTH)
 - [x] Page for computers, phones and tablets (E2E-01..09, E2E-20..22)
 - [ ] Hands-on look: Dan
-- [ ] Words checked by a coach
+- [x] Words checked by a coach
 
 ## Next — Lessons
 
@@ -24,8 +24,9 @@ The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
 
 ### v0.3 — Play
 
-- [ ] Bob’s advice read by a coach first
-- [ ] The dink, tried by real people
+- [x] Bob’s advice read by a coach first
+- [x] The dink, to play
+- [ ] The dink, tried by real people, and its tips read by a coach
 - [ ] The third shot and the serve
 
 ### v0.4 — Finish

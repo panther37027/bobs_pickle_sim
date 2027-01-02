@@ -9,7 +9,7 @@ export interface TestHook {
   frames: () => number;
   state: () => {
     place: string;
-    /** How far through a lesson: null outside one. */
+    /** How far through a lesson, or a ball being played: null outside one. */
     step: string | null;
     situation: string;
     choice: string;
@@ -21,6 +21,8 @@ export interface TestHook {
     venue: string;
   };
   ball: () => Vec3;
+  /** Where a student playing a shot is aiming; null otherwise. */
+  aim: () => { x: number; z: number } | null;
   camera: () => Vec3;
   renderInfo: () => { calls: number; triangles: number };
 }

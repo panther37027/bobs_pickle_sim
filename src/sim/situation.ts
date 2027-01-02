@@ -8,7 +8,15 @@
 import { COURT, netHeightAt } from './court';
 import { clamp } from './num';
 import { DEFAULT_PHYSICS, SIM_DT, makeBall, stepBall } from './physics';
-import { SHOT_PROFILES, type ShotProfile, type ShotType, solveShot } from './shots';
+import { createRng } from './rng';
+import {
+  SHOT_PROFILES,
+  type ShotProfile,
+  type ShotType,
+  type TimingGrade,
+  applyShotError,
+  solveShot,
+} from './shots';
 import { type Vec3, vec } from './vec';
 
 export interface Spot {
@@ -38,6 +46,8 @@ export interface PlannedShot {
   profile?: ShotProfile;
   /** A mishit: this fast (m/s) and at this angle (degrees up) toward `to`, wherever that ends. */
   launch?: { speed: number; angle: number };
+  /** Hit by a student: how well they timed it, and the luck of it, which a seed settles. */
+  timed?: { grade: TimingGrade; seed: number };
   /** What Bob says from here on. */
   note: string;
 }
@@ -280,8 +290,13 @@ export function playOut(start: Situation['start'], choice: Choice): Take {
 }
 
 function launched(from: Vec3, shot: PlannedShot): { v: Vec3; w: Vec3 } {
-  if (!shot.launch)
-    return solveShot(from, vec(shot.to.x, 0, shot.to.z), shot.profile ?? SHOT_PROFILES[shot.type]);
+  if (!shot.launch) {
+    const profile = shot.profile ?? SHOT_PROFILES[shot.type];
+    const { v, w } = solveShot(from, vec(shot.to.x, 0, shot.to.z), profile);
+    if (!shot.timed) return { v, w };
+    const { grade, seed } = shot.timed;
+    return { v: applyShotError(from, v, { grade }, createRng(seed)), w };
+  }
   const [dx, dz] = [shot.to.x - from.x, shot.to.z - from.z];
   const far = Math.hypot(dx, dz);
   const a = (shot.launch.angle * Math.PI) / 180;

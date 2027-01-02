@@ -7,6 +7,7 @@ import {
   LEARN_LINK,
   coachLink,
   lessonLink,
+  playLink,
   placeOf,
 } from '../../src/ui/links';
 import { LOCATION_LINKS } from '../../src/ui/location';
@@ -27,6 +28,11 @@ describe('links', () => {
       expect(placeOf(lessonLink(lesson))).toEqual({ at: 'learn', lesson });
       expect(lessonLink(lesson)).toBe(`#learn/${lesson.situation.id}`); // no answer in it
     }
+    // Only some can be played yet.
+    for (const lesson of LESSONS)
+      expect(placeOf(playLink(lesson))).toEqual(
+        lesson.situation.id === 'dink' ? { at: 'practice', lesson } : { at: 'learn', lesson },
+      );
     expect(placeOf(COACH_LINK)).toMatchObject({ at: 'coach', situation: SITUATIONS[0] });
     for (const list of [LEARN_LINK, '#learn/', '#learn/nothing'])
       expect(placeOf(list), list).toEqual({ at: 'learn', lesson: null });
