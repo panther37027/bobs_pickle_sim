@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. In 0.3, the dink and the third shot can be played. Next is the serve, and having people try the two that are there. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. All three shots of 0.3 can be played: the serve, the third shot and the dink. Next is having people try them, and 0.4. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -145,7 +145,15 @@ Start with the dink alone, and have people try it before doing the third shot an
 - **A fast ball is blocked**, not hit down: above 12 m/s there's no time to swing at it. That's what the coach's drive shows.
 - **You and your partner follow the shot** as in the coach's tool: in behind a drop, and only a step or so after a drive.
 - **Between balls it's seen from over the net** (the `aim` view), because their kitchen is too thin a strip to tap from behind the baseline. The ball is hit from behind you, as in the dink.
-- **The serve is different:** it's hit from the hand, so there's no bounce to time it by, and the receiver has to let it bounce. `Practice` and `respond` will need both.
+
+### What the serve settled (v0.3.2)
+
+- **It's timed by the ball falling from the hand**, which takes only 0.26 s. So that part is at quarter speed (1 s as they see it), from the very moment it's let go. The best moment to press is still 0.14 s before it's hit, about halfway down in time.
+- **Two ways to hit it**, Serve and High serve. Short or deep isn't a button: that's where they aim, and it starts in the middle of the box, so finding the depth is up to them.
+- **The aim stays in the box** diagonally across, 0.3 m inside its lines. A badly timed one can still miss it, and `callServe` says how.
+- **A good serve is in and deep:** within 5 ft of the baseline (`DEEP_SERVE`, the back third of the box), low or high. Well timed and aimed deep, nearly every one is good in tests; badly timed, a bit over half.
+- **The receiver lets it bounce**, and only the one it's served to can return it (`returnsOf` in `respond.ts`).
+- **It's seen past your right shoulder** (the `serve` view): from straight behind, your head hides the ball as it drops.
 
 ### To try with people
 
@@ -169,7 +177,7 @@ Start with the dink alone, and have people try it before doing the third shot an
 
 ## Still to decide (Dan)
 
-- What counts as a good shot for "3 out of 5", for the third shot and the serve. For the dink, see above.
+- Whether what counts as a good shot for "3 out of 5" is right, for each of the three. See above.
 - Does any answer finish a 0.2 lesson, or only a good one? Until decided: any answer, once Bob has explained it.
 
 ## Working on it

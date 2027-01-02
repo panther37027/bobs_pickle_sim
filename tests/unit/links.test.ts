@@ -31,7 +31,7 @@ describe('links', () => {
     // Only some can be played yet.
     for (const lesson of LESSONS)
       expect(placeOf(playLink(lesson))).toEqual(
-        ['third-shot', 'dink'].includes(lesson.situation.id)
+        ['serve', 'third-shot', 'dink'].includes(lesson.situation.id)
           ? { at: 'practice', lesson }
           : { at: 'learn', lesson },
       );

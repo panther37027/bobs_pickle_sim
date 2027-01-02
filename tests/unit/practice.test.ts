@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { inKitchen, isIn, netHeightAt } from '../../src/sim/court';
+import { HALF_LENGTH, callServe, inKitchen, isIn, netHeightAt } from '../../src/sim/court';
 import { ARM, ATTACK_Y } from '../../src/sim/respond';
 import { endOf } from '../../src/sim/situation';
 import {
   BALLS,
+  DEEP_SERVE,
   PLAY_LESSONS,
   type Played,
   Practice,
@@ -12,10 +13,11 @@ import {
 } from '../../src/teach/practice';
 import type { Lesson } from '../../src/teach/questions';
 
-const [third, dinking] = PLAY_LESSONS as [Lesson, Lesson];
+const [serving, third, dinking] = PLAY_LESSONS as [Lesson, Lesson, Lesson];
 /** The best moment to press, seconds before the ball arrives: see gradeFor. */
 const IDEAL = 0.14;
 const KITCHEN = { x: 0, z: -1.4 };
+const DEEP = { x: -1.7, z: -5.9 };
 
 const until = (p: Practice, done: () => boolean) => {
   for (let i = 0; i < 5000 && !done(); i++) p.advance(0.01);
@@ -48,10 +50,18 @@ const AIMS = [
   { x: 0.5, z: -5.5 },
   { x: -2.7, z: -6.2 },
 ];
+const SERVE_AIMS = [
+  DEEP,
+  { x: -1.5, z: -4.4 },
+  { x: -0.3, z: -5.7 },
+  { x: -2.7, z: -5.5 },
+  { x: -1.5, z: -6.4 },
+  { x: -1.5, z: -2.5 },
+];
 /** All sorts of shots, well and badly hit. */
 const many = PLAY_LESSONS.flatMap((lesson) =>
   new Practice(lesson, 1).shots.flatMap((shot) =>
-    AIMS.flatMap((aim) =>
+    (lesson === serving ? SERVE_AIMS : AIMS).flatMap((aim) =>
       [0.05, IDEAL, 0.25].flatMap((before) =>
         [1, 2, 3, 4].map((seed) => ({
           name: `${lesson.situation.id}: ${shot} to ${aim.x}, ${aim.z}, ${before} s before (${seed})`,
@@ -61,10 +71,17 @@ const many = PLAY_LESSONS.flatMap((lesson) =>
     ),
   ),
 );
+/** What was hit, and what came back. */
+const shotOf = ({ take, choice }: Played) => ({
+  hit: take.hits[choice.key]!,
+  flight: take.flights[choice.key]!,
+  answer: take.hits[choice.key + 1],
+  back: take.flights[choice.key + 1],
+});
 
 describe('playing the shot', () => {
   it('PRC-01 the ball can be hit from its bounce until it arrives, once, and a missed one goes by', () => {
-    expect([third, dinking].map((l) => new Practice(l, 1).shots[0])).toEqual(['drop', 'dink']);
+    expect(PLAY_LESSONS.map((l) => new Practice(l, 1).taught)).toEqual(['serve', 'drop', 'dink']);
     const p = new Practice(dinking, 1);
     expect(p.step).toBe('ready');
     expect(p.hit('dink')).toBe(false);
@@ -132,10 +149,10 @@ describe('playing the shot', () => {
   });
 
   it('PRC-04 the other side only does what people can, and by the rules', () => {
-    for (const { name, it } of many) {
+    for (const { name, p, it } of many) {
       const { take, choice } = it;
-      expect(take.hits.length, name).toBeLessThanOrEqual(3);
-      const answer = take.hits[2];
+      const { flight, answer, back } = shotOf(it);
+      expect(take.hits.length, name).toBeLessThanOrEqual(choice.key + 2);
       if (!answer) {
         expect(['net', 'out', 'winner'], name).toContain(choice.ending);
         expect(it.attacked, name).toBe(false);
@@ -146,13 +163,18 @@ describe('playing the shot', () => {
       const feet = take.feetAt(answer.by, answer.t);
       expect(Math.hypot(feet.x - answer.at.x, feet.z - answer.at.z), name).toBeLessThan(ARM);
       // They don't volley from the kitchen.
-      if (!take.flights[1]!.lands) expect(inKitchen(feet.x, feet.z), name).toBe(false);
+      if (!flight.lands) expect(inKitchen(feet.x, feet.z), name).toBe(false);
+      // A serve is returned by whoever it's served to, and only once it has bounced.
+      if (p.taught === 'serve') {
+        expect(flight.lands, name).not.toBeNull();
+        expect(answer.by, name).toBe(2);
+      }
       for (let t = 0; t < take.length; t += 0.02)
         for (const who of [0, 1, 2, 3])
           expect(take.feetAt(who, t).z * endOf(who), name).toBeGreaterThan(0.2);
       if (it.attacked) expect(answer.at.y, name).toBeGreaterThan(ATTACK_Y - 0.05);
       // And what they hit goes in.
-      const { lands, overNet } = take.flights[2]!;
+      const { lands, overNet } = back!;
       expect(overNet, name).toBeGreaterThan(0);
       expect(isIn(lands!.x, lands!.z) && lands!.z > 0, name).toBe(true);
     }
@@ -169,9 +191,10 @@ describe('playing the shot', () => {
         said.add(words.source);
         expect(truth, at).toBe(true);
       };
-      const flight = take.flights[1]!;
-      const from = take.hits[1]!.at;
-      const answer = take.hits[2];
+      const { hit, flight, answer } = shotOf(it);
+      const from = hit.at;
+      const serve = p.taught === 'serve';
+      const receiver = answer && Math.abs(take.feetAt(answer.by, answer.t).z);
       // Where it would land, if they hit it first.
       const { lands } = it;
       if (flight.lands && lands) expect(lands, at).toEqual(flight.lands);
@@ -184,7 +207,23 @@ describe('playing the shot', () => {
           !it.attacked,
       );
       claim(/^Into the net/, flight.overNet !== null && flight.overNet < 0);
-      claim(/^Out/, !isIn(lands?.x ?? 0, lands?.z ?? 0));
+      const call = serve && lands ? callServe('near', 'right', lands.x, lands.z) : null;
+      claim(/^Out/, serve ? call !== 'in' : !isIn(lands?.x ?? 0, lands?.z ?? 0));
+      claim(/past the baseline/, call === 'long');
+      claim(/past the sideline/, call === 'wide');
+      claim(/beyond the kitchen line/, call === 'short');
+      claim(/in the box diagonally/, call === 'wrongSide');
+      const short = HALF_LENGTH - Math.abs(lands?.z ?? 0);
+      claim(/^Good serve/, call === 'in' && short <= DEEP_SERVE);
+      claim(/^It’s in/, call === 'in' && short > DEEP_SERVE);
+      const feet = /landed (\d+) ft/.exec(says);
+      if (feet) expect(Math.abs(short / 0.3048 - Number(feet[1])), at).toBeLessThan(1);
+      claim(/right by the baseline/, short < 0.16);
+      claim(/from behind the baseline/, receiver !== undefined && receiver >= HALF_LENGTH);
+      claim(/from inside the court/, receiver !== undefined && receiver < HALF_LENGTH);
+      // And what's said of the return as it's hit.
+      if (serve && answer)
+        expect(/from inside/.test(choice.shots[1]!.note), at).toBe(receiver! < HALF_LENGTH);
       claim(/too long for their kitchen/, !inKitchen(lands?.x ?? 0, lands?.z ?? 0));
       claim(/below the/, from.y < netHeightAt(from.x));
       claim(
@@ -206,7 +245,7 @@ describe('playing the shot', () => {
       expect(p.results[0], at).toBe(says.startsWith('Good '));
     }
     // Every one of those has come up, bar the rarest.
-    expect(said.size).toBeGreaterThanOrEqual(13);
+    expect(said.size).toBeGreaterThanOrEqual(20);
   });
 
   it('PRC-06 five balls make a round, with a score; then it starts again', () => {
@@ -231,5 +270,61 @@ describe('playing the shot', () => {
     expect(p.good).toBe(3);
     p.send();
     expect([p.ball, p.good, p.finished]).toEqual([1, 0, false]);
+  });
+
+  it('PRC-07 a serve is hit as the ball falls from the hand, which is slowed down however slow the page is', () => {
+    for (const dt of [0.01, 0.2]) {
+      const p = new Practice(serving, 1);
+      expect(p.shots).toEqual(['serve', 'high serve']);
+      p.send();
+      p.advance(0.1);
+      expect(p.step).toBe('coming');
+      expect(p.hit('serve')).toBe(false); // it's still in the hand
+      const held = p.take.ballAt(p.timeline.t);
+      let falling = 0;
+      for (let i = 0; i < 500 && p.step !== 'away'; i++) {
+        p.advance(dt);
+        if (p.step === 'now') falling += dt;
+      }
+      // Time to see it, and press.
+      expect(falling).toBeGreaterThan(0.7);
+      // Nothing was hit: it drops straight down, and there's no sound of a paddle.
+      until(p, () => p.step === 'over');
+      expect(p.results).toEqual([false]);
+      expect(p.says).toContain('fell past your paddle');
+      expect(p.take.events.some((e) => e.type === 'hit')).toBe(false);
+      const end = p.take.ballAt(p.take.length);
+      expect(Math.hypot(end.x - held.x, end.z - held.z)).toBeLessThan(0.05);
+    }
+    const p = new Practice(serving, 1);
+    p.send();
+    until(p, () => p.step === 'now');
+    expect(p.hit('high serve')).toBe(true);
+    expect(p.hit('serve')).toBe(false);
+  });
+
+  it('PRC-08 a serve is aimed in its box, and is good if it lands deep', () => {
+    const p = new Practice(serving, 1);
+    for (const at of [
+      { x: 2, z: -5 },
+      { x: -9, z: -9 },
+      { x: -1, z: -0.5 },
+    ]) {
+      p.aimAt(at);
+      expect(callServe('near', 'right', p.aim.x, p.aim.z)).toBe('in');
+    }
+    const good = (shot: Shot, aim: typeof DEEP, before = IDEAL): number =>
+      Array.from({ length: 30 }, (_, i) => play(serving, shot, aim, before, i * 101).it).filter(
+        isGood,
+      ).length;
+    for (const shot of ['serve', 'high serve'] as const) {
+      expect(good(shot, DEEP), shot).toBeGreaterThanOrEqual(28);
+      expect(good(shot, { x: -1.5, z: -4.4 }), shot).toBeLessThan(5); // in, but not deep
+      expect(good(shot, { x: -1.5, z: -2.5 }), shot).toBe(0);
+      for (const badly of [0.05, 0.25]) {
+        expect(good(shot, DEEP, badly), shot).toBeLessThan(28);
+        expect(good(shot, DEEP, badly), shot).toBeGreaterThan(9); // but not hopeless
+      }
+    }
   });
 });

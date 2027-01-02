@@ -2,7 +2,7 @@
  * How the other side answers a shot nobody planned: who can get to it, where they meet it, and what
  * they do with it. Pure, and it always answers the same shot the same way.
  */
-import { COURT, isIn } from './court';
+import { COURT, HALF_LENGTH, callServe, courtHalfAt, courtHalfSign, isIn, sideOf } from './court';
 import {
   type Choice,
   type Meet,
@@ -25,6 +25,10 @@ const DEEPEST_ATTACK = 4.6;
 /** A ball met this close to the net can be dinked. */
 const DINK_FROM = 3.4;
 const AFTER_BOUNCE = 0.28;
+/** A serve has to bounce, so they wait for it: the first of these that they can manage, seconds. */
+const AFTER_SERVE = [0.28, 0.36, 0.45, 0.55, 0.7];
+/** A ball met beyond here has them standing behind their baseline, m from the net. */
+const PUSHED_BACK = HALF_LENGTH - 0.5;
 /** A ball coming faster than this is only blocked: there's no time to swing at it, m/s. */
 const TOO_FAST = 12;
 /** An arm and a paddle, m: as far from their feet as anyone meets a ball. */
@@ -55,17 +59,26 @@ export function respond(start: Situation['start'], choice: Choice): Answered {
   const { lands } = flight;
   if (flight.overNet === null || flight.overNet < 0)
     return { take, choice: { ...choice, ending: 'net' }, attacked: false, lands: null };
+  const serving = choice.shots[shot]!.type.startsWith('serve');
+  const { at } = take.hits[shot]!;
+  const box = courtHalfAt(sideOf(at.z), at.x);
+  const good =
+    lands &&
+    (serving ? callServe(sideOf(at.z), box, lands.x, lands.z) === 'in' : isIn(lands.x, lands.z));
   // A ball that's going out is left alone.
-  if (!lands || !isIn(lands.x, lands.z))
-    return { take, choice: { ...choice, ending: 'out' }, attacked: false, lands };
-  for (const option of optionsFor(take, shot, lands)) {
+  if (!good) return { take, choice: { ...choice, ending: 'out' }, attacked: false, lands };
+  const options = serving ? returnsOf(start, take, shot) : optionsFor(take, shot, lands);
+  for (const option of options) {
     const attack = option.how === 'attack';
     // Back to where they'd got to, which isn't always where they began.
-    const home = choice.moves?.filter((m) => m.by === option.by).at(-1)?.to ?? start[option.by]!;
+    // After a return, they come in behind it.
+    const home = serving
+      ? { x: start[option.by]!.x, z: -endOf(choice.shots[shot]!.by) * 3.4 }
+      : (choice.moves?.filter((m) => m.by === option.by).at(-1)?.to ?? start[option.by]!);
     const answered: Choice = {
       ...choice,
       ending: attack ? 'winner' : 'rally',
-      shots: [...choice.shots, answerTo(option)],
+      shots: [...choice.shots, serving ? returnTo(option) : answerTo(option)],
       moves: [...(choice.moves ?? []), { by: option.by, to: home, after: shot + 1, wait: 0.5 }],
     };
     const played = playOut(start, answered);
@@ -75,6 +88,41 @@ export function respond(start: Situation['start'], choice: Choice): Answered {
       return { take: played, choice: answered, attacked: attack, lands };
   }
   return { take, choice: { ...choice, ending: 'winner' }, attacked: false, lands };
+}
+
+/** Returning a serve: only the player it's served to, and only once it has bounced. */
+function returnsOf(start: Situation['start'], take: Take, shot: number): Option[] {
+  const { by: server, at: from } = take.hits[shot]!;
+  const way = -endOf(server);
+  const side = sideOf(way);
+  const box = courtHalfSign(side, courtHalfAt(sideOf(from.z), from.x));
+  const by = (way > 0 ? [0, 1] : [2, 3]).find((p) => Math.sign(start[p]!.x) === box)!;
+  const bounced = take.events.find((e) => e.type === 'bounce')!.t;
+  return AFTER_SERVE.filter((wait) => bounced + wait < take.flights[shot]!.to - 0.02)
+    .map((wait): Option => ({
+      by,
+      meet: { bounce: wait },
+      at: take.ballAt(bounced + wait),
+      how: 'return',
+    }))
+    .filter(({ at }) => at.y > 0.3 && at.y < 1.6);
+}
+function returnTo({ by, meet, at }: Option): PlannedShot {
+  const s = -endOf(by);
+  const back = Math.abs(at.z) > PUSHED_BACK;
+  return {
+    by,
+    type: back ? 'drop' : 'drive',
+    label: 'Their return',
+    to: back ? { x: 0.9 * s, z: 4.9 * s } : { x: 1.2 * s, z: 6 * s },
+    meet,
+    profile: back
+      ? { kind: 'clearance', clearance: 0.9, topspin: 0 }
+      : { kind: 'speed', speed: 15, topspin: 60 },
+    note: back
+      ? 'They have to hit it from the back of the court.'
+      : 'They hit it from inside the court, hard and deep.',
+  };
 }
 
 /** Everything they might try, best first: hit it down, block a fast one, let it bounce, or take it low. */

@@ -244,4 +244,14 @@ test('E2E-27 a whole round fits by touch, with its score and every way on', asyn
   expect(aim.x).toBeCloseTo(-1, 0);
   expect(aim.z).toBeLessThan(-0.5);
   expect(aim.z).toBeGreaterThan(-1.9);
+  // The serve's box, too.
+  await page.evaluate(() => (location.hash = '#learn/serve/play'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play the serve');
+  await lessonFits(page, 'practice');
+  await page.waitForTimeout(500);
+  const box = await page.evaluate(() => window.__sim!.onScreen(-1.6, -5.8));
+  await page.touchscreen.tap(box.x, box.y);
+  const deep = await page.evaluate(() => window.__sim!.aim()!);
+  expect(deep.x).toBeCloseTo(-1.6, 0);
+  expect(deep.z).toBeCloseTo(-5.8, 0);
 });

@@ -376,3 +376,32 @@ test('E2E-16 the third shot can be played too, with its own shots', async ({ pag
   await expect(shots).toHaveText(['Dink', 'Drive', 'Lob']);
   expect(errors).toEqual([]);
 });
+
+test('E2E-17 the serve can be played: seen from the side as the ball drops, and aimed in its box', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, '#learn/serve/play');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play the serve');
+  const shots = page.getByRole('group', { name: 'Shots' }).getByRole('button');
+  await expect(shots).toHaveText(['Serve', 'High serve']);
+  expect((await state(page)).view).toBe('aim');
+  // Their other box isn't where a serve goes.
+  await page.waitForTimeout(500);
+  const other = await page.evaluate(() => window.__sim!.onScreen(1.5, -5.5));
+  await page.mouse.click(other.x, other.y);
+  const aim = await page.evaluate(() => window.__sim!.aim()!);
+  expect(aim.x).toBeLessThan(0);
+  expect(aim.z).toBeCloseTo(-5.5, 0);
+  const hit = swing(page, '1');
+  await button(page, '▶ Start').click();
+  await hit;
+  expect(await state(page)).toMatchObject({ step: 'away', situation: 'serve', view: 'serve' });
+  await page.waitForFunction(() => window.__sim!.state().step === 'over');
+  await expect(page.locator('#practice .words')).toContainText('Bob’s serve is in blue.');
+  // The next is left to fall.
+  await button(page, 'Next ball').click();
+  await page.waitForFunction(() => window.__sim!.state().step === 'over');
+  await expect(page.locator('#practice .words')).toContainText('fell past your paddle');
+  expect(errors).toEqual([]);
+});
