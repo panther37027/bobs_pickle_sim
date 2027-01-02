@@ -405,3 +405,29 @@ test('E2E-17 the serve can be played: seen from the side as the ball drops, and 
   await expect(page.locator('#practice .words')).toContainText('fell past your paddle');
   expect(errors).toEqual([]);
 });
+
+for (const [id, name, first] of [
+  ['return', 'return', ['Return', 'Drive']],
+  ['lob', 'lob', ['Lob', 'Dink', 'Drive']],
+] as const)
+  test(`E2E-18 the ${name} can be played, aimed deep from over the net`, async ({ page }) => {
+    test.setTimeout(60_000);
+    const errors = await open(page, `#learn/${id}/play`);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Play the ${name}`);
+    const shots = page.getByRole('group', { name: 'Shots' }).getByRole('button');
+    await expect(shots).toHaveText([...first]);
+    expect((await state(page)).view).toBe('aim');
+    await page.waitForTimeout(500);
+    const deep = await page.evaluate(() => window.__sim!.onScreen(-0.8, -5.8));
+    await page.mouse.click(deep.x, deep.y);
+    const aim = await page.evaluate(() => window.__sim!.aim()!);
+    expect(aim.x).toBeCloseTo(-0.8, 0);
+    expect(aim.z).toBeCloseTo(-5.8, 0);
+    const hit = swing(page, '1');
+    await button(page, '▶ Start').click();
+    await hit;
+    expect(await state(page)).toMatchObject({ step: 'away', situation: id, view: 'you' });
+    await page.waitForFunction(() => window.__sim!.state().step === 'over');
+    await expect(page.locator('#practice .words')).toContainText(`Bob’s ${name} is in blue.`);
+    expect(errors).toEqual([]);
+  });

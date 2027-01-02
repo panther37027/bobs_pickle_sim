@@ -255,3 +255,21 @@ test('E2E-27 a whole round fits by touch, with its score and every way on', asyn
   expect(deep.x).toBeCloseTo(-1.6, 0);
   expect(deep.z).toBeCloseTo(-5.8, 0);
 });
+
+test('E2E-28 playing the return and the lob fits by touch, and a tap aims deep', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, '#learn/return/play');
+  for (const id of ['return', 'lob']) {
+    await page.evaluate((to) => (location.hash = `#learn/${to}/play`), id);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Play the ${id}`);
+    await lessonFits(page, 'practice');
+    await page.waitForTimeout(500);
+    const deep = await page.evaluate(() => window.__sim!.onScreen(-0.8, -5.8));
+    await page.touchscreen.tap(deep.x, deep.y);
+    const aim = await page.evaluate(() => window.__sim!.aim()!);
+    expect(aim.x).toBeCloseTo(-0.8, 0);
+    expect(aim.z).toBeCloseTo(-5.8, 0);
+  }
+});

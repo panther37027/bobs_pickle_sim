@@ -34,7 +34,9 @@ The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
 
 ### v0.4 — Finish
 
-- [ ] The other five situations
+- [x] The return and the lob, to play
+- [ ] The reset, the smash and the speed-up, to play: hit out of the air
+- [ ] All of them tried by real people, and their tips read by a coach
 - [ ] Mixed quiz
 - [ ] Tuning, and real devices
 
