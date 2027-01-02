@@ -16,7 +16,7 @@ The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
 
 ### v0.2 — Choose
 
-- [ ] 0.2-A Lesson content, with the speed-up and the lob sorted out
+- [x] 0.2-A Lesson content, with the speed-up and the lob sorted out
 - [ ] 0.2-B Lesson steps, and the moment to freeze
 - [ ] 0.2-C Progress saved on the device
 - [ ] 0.2-D Coach or Learn, and links

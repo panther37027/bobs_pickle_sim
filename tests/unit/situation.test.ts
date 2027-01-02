@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { COURT, HALF_LENGTH, callServe, inKitchen, isIn, netHeightAt } from '../../src/sim/court';
 import { type Choice, type Take, endOf, playOut } from '../../src/sim/situation';
+import { LESSON_ONLY } from '../../src/teach/questions';
 import { SITUATIONS, findSituation } from '../../src/teach/situations';
 
-const all = SITUATIONS.flatMap((s) =>
-  s.choices.map((choice) => ({
-    name: `${s.id}/${choice.id}`,
-    s,
-    choice,
-    take: playOut(s.start, choice),
-  })),
-);
+/** The coach's choices, and the ones only lessons use. */
+const all = [
+  ...SITUATIONS.flatMap((s) => s.choices.map((choice) => ({ s, choice }))),
+  ...LESSON_ONLY,
+].map(({ s, choice }) => ({
+  name: `${s.id}/${choice.id}`,
+  s,
+  choice,
+  take: playOut(s.start, choice),
+}));
 const find = (name: string) => all.find((a) => a.name === name)!;
 /** The shot a choice is about. */
 const key = ({ choice, take }: { choice: Choice; take: Take }) => ({
@@ -28,7 +31,8 @@ describe('situations', () => {
       expect(s.choices.length).toBeLessThanOrEqual(3);
       expect(new Set(s.choices.map((c) => c.id)).size).toBe(s.choices.length);
       expect(s.question).toMatch(/\?$/);
-      for (const c of s.choices) {
+      const extra = LESSON_ONLY.filter((l) => l.s === s).map((l) => l.choice);
+      for (const c of [...s.choices, ...extra]) {
         expect(c.lesson.length).toBeLessThan(200); // it has to fit
         for (const shot of c.shots) {
           expect(shot.note.length, shot.note).toBeGreaterThan(10);

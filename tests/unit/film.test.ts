@@ -5,10 +5,14 @@ import { playOut } from '../../src/sim/situation';
 import { buildCast } from '../../src/teach/cast';
 import { Film, strokeAt } from '../../src/teach/film';
 import { PathView } from '../../src/teach/paths';
+import { LESSON_ONLY } from '../../src/teach/questions';
 import { SITUATIONS } from '../../src/teach/situations';
 import { loadBodies, noAssets } from './helpers/models';
 
-const all = SITUATIONS.flatMap((s) => s.choices.map((c) => ({ s, c, take: playOut(s.start, c) })));
+const all = [
+  ...SITUATIONS.flatMap((s) => s.choices.map((choice) => ({ s, choice }))),
+  ...LESSON_ONLY,
+].map(({ s, choice: c }) => ({ s, c, take: playOut(s.start, c) }));
 
 describe('filming a situation', () => {
   let assets: GameAssets;
