@@ -31,7 +31,9 @@ describe('links', () => {
     // Only some can be played yet.
     for (const lesson of LESSONS)
       expect(placeOf(playLink(lesson))).toEqual(
-        lesson.situation.id === 'dink' ? { at: 'practice', lesson } : { at: 'learn', lesson },
+        ['third-shot', 'dink'].includes(lesson.situation.id)
+          ? { at: 'practice', lesson }
+          : { at: 'learn', lesson },
       );
     expect(placeOf(COACH_LINK)).toMatchObject({ at: 'coach', situation: SITUATIONS[0] });
     for (const list of [LEARN_LINK, '#learn/', '#learn/nothing'])

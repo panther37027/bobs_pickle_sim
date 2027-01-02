@@ -229,4 +229,19 @@ test('E2E-27 a whole round fits by touch, with its score and every way on', asyn
   await lessonFits(page, 'practice');
   await button(page, '5 more').tap();
   await expect(page.locator('#practice-title .ball')).toHaveText('Ball 1 of 5');
+  await page.evaluate(() => (location.hash = '#learn/third-shot/play'));
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play the third shot');
+  await lessonFits(page, 'practice');
+  // Hit from the baseline, but their kitchen is big enough to aim in: it's seen from over the net.
+  await page.waitForTimeout(500);
+  const [far, near] = await page.evaluate(() => [
+    window.__sim!.onScreen(-1, -2.1),
+    window.__sim!.onScreen(-1, -0.1),
+  ]);
+  expect(near!.y - far!.y).toBeGreaterThan(30);
+  await page.touchscreen.tap((far!.x + near!.x) / 2, (far!.y + near!.y) / 2);
+  const aim = await page.evaluate(() => window.__sim!.aim()!);
+  expect(aim.x).toBeCloseTo(-1, 0);
+  expect(aim.z).toBeLessThan(-0.5);
+  expect(aim.z).toBeGreaterThan(-1.9);
 });

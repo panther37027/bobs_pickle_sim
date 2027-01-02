@@ -25,6 +25,8 @@ const DEEPEST_ATTACK = 4.6;
 /** A ball met this close to the net can be dinked. */
 const DINK_FROM = 3.4;
 const AFTER_BOUNCE = 0.28;
+/** A ball coming faster than this is only blocked: there's no time to swing at it, m/s. */
+const TOO_FAST = 12;
 /** An arm and a paddle, m: as far from their feet as anyone meets a ball. */
 export const ARM = 0.95;
 
@@ -41,7 +43,8 @@ interface Option {
   by: number;
   meet: Meet;
   at: Vec3;
-  attack: boolean;
+  /** Hit down, blocked because it's too fast for that, or just sent back. */
+  how: 'attack' | 'block' | 'return';
 }
 
 /** `choice` ends with the shot to answer. */
@@ -56,25 +59,25 @@ export function respond(start: Situation['start'], choice: Choice): Answered {
   if (!lands || !isIn(lands.x, lands.z))
     return { take, choice: { ...choice, ending: 'out' }, attacked: false, lands };
   for (const option of optionsFor(take, shot, lands)) {
+    const attack = option.how === 'attack';
+    // Back to where they'd got to, which isn't always where they began.
+    const home = choice.moves?.filter((m) => m.by === option.by).at(-1)?.to ?? start[option.by]!;
     const answered: Choice = {
       ...choice,
-      ending: option.attack ? 'winner' : 'rally',
+      ending: attack ? 'winner' : 'rally',
       shots: [...choice.shots, answerTo(option)],
-      moves: [
-        ...(choice.moves ?? []),
-        { by: option.by, to: start[option.by]!, after: shot + 1, wait: 0.5 },
-      ],
+      moves: [...(choice.moves ?? []), { by: option.by, to: home, after: shot + 1, wait: 0.5 }],
     };
     const played = playOut(start, answered);
     const hit = played.hits[shot + 1]!;
     const feet = played.feetAt(option.by, hit.t);
     if (Math.hypot(feet.x - hit.at.x, feet.z - hit.at.z) < ARM)
-      return { take: played, choice: answered, attacked: option.attack, lands };
+      return { take: played, choice: answered, attacked: attack, lands };
   }
   return { take, choice: { ...choice, ending: 'winner' }, attacked: false, lands };
 }
 
-/** Everything they might try, best first: hit it down, let it bounce, or block it out of the air. */
+/** Everything they might try, best first: hit it down, block a fast one, let it bounce, or take it low. */
 function optionsFor(take: Take, shot: number, lands: Vec3): Option[] {
   const { from, to } = take.flights[shot]!;
   const way = -endOf(take.hits[shot]!.by); // which end it's going to
@@ -93,6 +96,7 @@ function optionsFor(take: Take, shot: number, lands: Vec3): Option[] {
 
   const attacks: Option[] = [];
   const blocks: Option[] = [];
+  const low: Option[] = [];
   let next = CLOSEST;
   for (let t = from; t < bounced && next < Math.abs(lands.z); t += 1 / 120) {
     const at = take.ballAt(t);
@@ -100,27 +104,33 @@ function optionsFor(take: Take, shot: number, lands: Vec3): Option[] {
     const volley = next;
     next += 0.3;
     if (at.y > REACH_Y || at.y < 0.35) continue;
-    const attack = at.y >= ATTACK_Y && volley <= DEEPEST_ATTACK;
-    for (const by of reachedBy(at, t))
-      (attack ? attacks : blocks).push({ by, meet: { volley }, at, attack });
+    const before = take.ballAt(t - 1 / 120);
+    const speed = Math.hypot(at.x - before.x, at.y - before.y, at.z - before.z) * 120;
+    const high = at.y >= ATTACK_Y && volley <= DEEPEST_ATTACK;
+    for (const by of reachedBy(at, t)) {
+      const option = { by, meet: { volley }, at };
+      if (speed > TOO_FAST) blocks.push({ ...option, how: 'block' });
+      else if (high) attacks.push({ ...option, how: 'attack' });
+      else low.push({ ...option, how: 'return' });
+    }
   }
   const bounces: Option[] = [];
   const later = bounced + AFTER_BOUNCE;
   if (later < to - 0.02) {
     const at = take.ballAt(later);
-    const attack = at.y >= ATTACK_Y && Math.abs(at.z) <= COURT.kitchenDepth + 1;
+    const how = at.y >= ATTACK_Y && Math.abs(at.z) <= COURT.kitchenDepth + 1 ? 'attack' : 'return';
     // Not one that's spun back to the net, or is too far gone.
     if (at.z * way > 0.5 && at.z * way < 8.5)
       for (const by of reachedBy(at, later))
-        bounces.push({ by, meet: { bounce: AFTER_BOUNCE }, at, attack });
+        bounces.push({ by, meet: { bounce: AFTER_BOUNCE }, at, how });
   }
   // Each one is played out to check it, so not too many.
-  return [...attacks.slice(0, 3), ...bounces, ...blocks.slice(0, 2)];
+  return [...attacks.slice(0, 3), ...blocks.slice(0, 3), ...bounces, ...low.slice(0, 2)];
 }
 
-function answerTo({ by, meet, at, attack }: Option): PlannedShot {
+function answerTo({ by, meet, at, how }: Option): PlannedShot {
   const s = -endOf(by);
-  if (attack)
+  if (how === 'attack')
     return {
       by,
       type: 'smash',
@@ -129,6 +139,16 @@ function answerTo({ by, meet, at, attack }: Option): PlannedShot {
       meet,
       profile: { kind: 'speed', speed: 18, topspin: 60 },
       note: 'They meet it above the net, and hit it down.',
+    };
+  if (how === 'block')
+    return {
+      by,
+      type: 'drop',
+      label: 'Their block',
+      to: { x: 0.7 * s, z: 4.9 * s },
+      meet,
+      profile: { kind: 'clearance', clearance: 0.5, topspin: 0 },
+      note: 'They only have to hold the paddle still, and it comes back.',
     };
   if (Math.abs(at.z) <= DINK_FROM)
     return {

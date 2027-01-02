@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. In 0.3, the dink can be played; next, have people try it, before the third shot and the serve. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. In 0.3, the dink and the third shot can be played. Next is the serve, and having people try the two that are there. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -137,9 +137,19 @@ Start with the dink alone, and have people try it before doing the third shot an
 - **The tick** still comes from the questions. 3 good out of 5 is “well played”, and isn't saved, until every lesson can be played.
 - **Not read by a coach yet:** the tips after each shot (`tipFor`), which are new.
 
+### What the third shot settled (v0.3.1)
+
+- **It was built before anyone had tried the dink**, so what people find there may change both.
+- **Each lesson has the shot it teaches** (`PLAYABLE`): Dink or Drop, then Drive and Lob. A good drop is judged like a good dink.
+- **It can be hit for 0.39 s** after the bounce (0.8 s as they see it). Timing matters more from back there: a badly timed drop into the kitchen comes out good about two times in three in tests, and a well-timed one nearly always.
+- **A fast ball is blocked**, not hit down: above 12 m/s there's no time to swing at it. That's what the coach's drive shows.
+- **You and your partner follow the shot** as in the coach's tool: in behind a drop, and only a step or so after a drive.
+- **Between balls it's seen from over the net** (the `aim` view), because their kitchen is too thin a strip to tap from behind the baseline. The ball is hit from behind you, as in the dink.
+- **The serve is different:** it's hit from the hand, so there's no bounce to time it by, and the receiver has to let it bounce. `Practice` and `respond` will need both.
+
 ### To try with people
 
-- Is 0.6 s long enough to press, and do they know when to?
+- Is that long enough to press, and do they know when to?
 - A well-aimed dink nearly always comes out good. Is that encouraging, or too easy?
 
 ### The plan

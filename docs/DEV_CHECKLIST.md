@@ -27,7 +27,9 @@ The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
 - [x] Bob’s advice read by a coach first
 - [x] The dink, to play
 - [ ] The dink, tried by real people, and its tips read by a coach
-- [ ] The third shot and the serve
+- [x] The third shot, to play
+- [ ] The third shot, tried by real people, and its tips read by a coach
+- [ ] The serve
 
 ### v0.4 — Finish
 

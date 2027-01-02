@@ -2,7 +2,7 @@
   "name": "bobs_pickle_sim",
   "private": true,
   "license": "MIT",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "type": "module",
   "description": "3D pickleball simulator for teaching (Three.js + TypeScript)",
   "engines": {

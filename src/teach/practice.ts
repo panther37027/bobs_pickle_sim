@@ -35,16 +35,11 @@ const LAST_MOMENT = 0.03;
 const MARGIN = 0.3;
 const NEAREST = 0.6;
 
-export const SHOTS = [
-  { type: 'dink', name: 'Dink' },
-  { type: 'drive', name: 'Drive' },
-  { type: 'lob', name: 'Lob' },
-] as const;
-export type Shot = (typeof SHOTS)[number]['type'];
+export type Shot = 'dink' | 'drop' | 'drive' | 'lob';
 
-/** The lessons that can be played so far. */
-const PLAYABLE: readonly string[] = ['dink'];
-export const canPlay = (lesson: Lesson): boolean => PLAYABLE.includes(lesson.situation.id);
+/** The lessons that can be played so far, and the shot each one is for. */
+const PLAYABLE: Readonly<Record<string, 'dink' | 'drop'>> = { 'third-shot': 'drop', dink: 'dink' };
+export const canPlay = (lesson: Lesson): boolean => lesson.situation.id in PLAYABLE;
 export const PLAY_LESSONS: readonly Lesson[] = LESSONS.filter(canPlay);
 
 /**
@@ -56,12 +51,18 @@ export type PracticeStep = 'ready' | 'coming' | 'now' | 'away' | 'over';
 /** One ball they've played. */
 export interface Played extends Answered {
   shot: Shot;
+  /** The shot the lesson is for. */
+  taught: 'dink' | 'drop';
   grade: TimingGrade;
   aimed: Spot;
 }
 
 export class Practice {
   readonly timeline: Timeline;
+  /** The shot this lesson is for. */
+  readonly taught: 'dink' | 'drop';
+  /** What they can hit, in the order to show them. */
+  readonly shots: readonly Shot[];
   /** Bob's own way of playing this ball. */
   readonly bob: { choice: Choice; take: Take };
   /** What's been played with this ball, or null. */
@@ -84,6 +85,8 @@ export class Practice {
     private seed: number,
   ) {
     const s = lesson.situation;
+    this.taught = PLAYABLE[s.id]!;
+    this.shots = [this.taught, 'drive', 'lob'];
     const choice = lesson.questions[0]!.answers.find((a) => a.choice.verdict === 'best')!.choice;
     const take = playOut(s.start, choice);
     this.bob = { choice, take };
@@ -92,7 +95,8 @@ export class Practice {
 
     // Until they hit it, it's a ball that gets past them: everything's the same up to then.
     const shots = choice.shots.slice(0, choice.key);
-    const alone: Choice = { ...choice, id: 'missed', verdict: 'avoid', shots, moves: [] };
+    const moves = choice.moves?.filter((m) => m.after < choice.key) ?? [];
+    const alone: Choice = { ...choice, id: 'missed', verdict: 'avoid', shots, moves };
     const past = playOut(s.start, alone);
     this.missed = {
       choice: alone,
@@ -159,7 +163,7 @@ export class Practice {
     return true;
   }
 
-  /** Swing. Nothing happens unless the ball has bounced and hasn't gone by. */
+  /** Swing, with one of this lesson's shots. Nothing happens unless the ball has bounced and hasn't gone by. */
   hit(shot: Shot): boolean {
     if (this.step !== 'now' || !this.timeline.playing) return false;
     const { choice } = this.bob;
@@ -180,14 +184,23 @@ export class Practice {
       ...choice,
       id: 'yours',
       shots: [...choice.shots.slice(0, choice.key), theirs],
-      moves: choice.moves?.filter((m) => m.after <= choice.key) ?? [],
+      moves: this.movesAfter(shot),
     });
-    const played: Played = { ...answered, shot, grade, aimed: this.aim };
+    const { taught } = this;
+    const played: Played = { ...answered, shot, taught, grade, aimed: this.aim };
     played.choice = { ...played.choice, verdict: verdictOn(played), lesson: tipFor(played) };
     this.played = played;
     this.take = played.take;
     this.timeline.swap(this.take);
     return true;
+  }
+
+  /** You and your partner follow a shot as they do when Bob shows it: a drop in, a drive less so. */
+  private movesAfter(shot: Shot): Choice['moves'] & object {
+    const { choice } = this.bob;
+    const shown = this.lesson.questions[0]!.answers.map((a) => a.choice);
+    const same = [choice, ...shown].find((c) => c.shots[c.key]!.type === shot) ?? choice;
+    return same.moves?.filter((m) => m.after <= same.key) ?? [];
   }
 
   /** `dt` real seconds go by. Returns what happened in them. */
@@ -241,9 +254,9 @@ const TIMING: Readonly<Record<TimingGrade, string>> = {
 
 const landsInKitchen = ({ lands }: Played): boolean =>
   lands !== null && inKitchen(lands.x, lands.z);
-/** A good dink lands in their kitchen, and they can't attack it. */
+/** A good dink or drop lands in their kitchen, and they can't attack it. */
 export const isGood = (p: Played): boolean =>
-  p.shot === 'dink' &&
+  p.shot === p.taught &&
   p.choice.ending !== 'net' &&
   p.choice.ending !== 'out' &&
   !p.attacked &&
@@ -257,7 +270,7 @@ const verdictOn = (p: Played): Choice['verdict'] => {
 
 /** One thing to take away, true of this very shot. */
 export function tipFor(p: Played): string {
-  const { shot, grade, aimed, attacked, take, choice } = p;
+  const { shot, taught, grade, aimed, attacked, take, choice } = p;
   const off = grade === 'early' || grade === 'late';
   const timing =
     grade === 'early'
@@ -266,25 +279,29 @@ export function tipFor(p: Played): string {
   if (isGood(p)) {
     const flight = take.flights[1]!;
     const over = flight.overNet! < 0.04 ? 'just' : overNet(flight)!.replace(' over', '');
-    return `Good dink: ${over} over the net and into their kitchen, where they can’t attack it.${off ? ` ${timing}` : ''}`;
+    return `Good ${taught}: ${over} over the net and into their kitchen, where they can’t attack it.${off ? ` ${timing}` : ''}`;
   }
   const { at } = take.hits[1]!;
   const low = at.y < netHeightAt(at.x);
   if (choice.ending === 'net')
-    return shot === 'drive' && low
-      ? 'Into the net. This ball is below the top of it, so there’s no room to hit hard. Dink it.'
+    return shot === 'drive' && low && taught === 'dink'
+      ? 'Into the net. This ball is below the top of it, so there’s no room to hit hard. Practise the dink.'
       : `Into the net. ${off ? timing : 'Aim a little deeper.'}`;
   if (choice.ending === 'out') return `Out. ${off ? timing : 'Aim further inside the lines.'}`;
-  if (shot === 'drive')
-    return attacked
-      ? `They met it above the net and hit it down. ${low ? 'You hit this ball from below the net, so dink it.' : 'Dink it instead.'}`
+  if (shot === 'drive') {
+    if (attacked) return `They met it above the net and hit it down. Practise the ${taught}.`;
+    if (choice.ending === 'winner')
+      return `It got past them this time, but players at the net can block a drive. Practise the ${taught}.`;
+    return taught === 'drop'
+      ? 'They got it back, and you’re still deep in your court. A drop buys you time to get to the net.'
       : 'It came off this time, but a ball this low is hard to drive. Practise the dink.';
+  }
   if (shot === 'lob')
     return attacked
-      ? 'It wasn’t high and deep enough, so they hit it down. Practise the dink.'
-      : 'They couldn’t hit it down. A lob can surprise them, but here, practise the dink.';
+      ? `It wasn’t high and deep enough, so they hit it down. Practise the ${taught}.`
+      : `They couldn’t hit it down. A lob can surprise them, but here, practise the ${taught}.`;
   if (landsInKitchen(p))
-    return `It was high enough for them to hit down. ${off ? timing : 'Aim somewhere else.'}`;
+    return `It was high enough for them to hit down. ${off ? timing : 'Aim a little deeper.'}`;
   const where = attacked
     ? 'It was too long for their kitchen, and high enough for them to hit down.'
     : 'It was too long for their kitchen.';

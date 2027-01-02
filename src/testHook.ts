@@ -23,6 +23,8 @@ export interface TestHook {
   ball: () => Vec3;
   /** Where a student playing a shot is aiming; null otherwise. */
   aim: () => { x: number; z: number } | null;
+  /** Where a place on the court is in the window, pixels. */
+  onScreen: (x: number, z: number) => { x: number; y: number };
   camera: () => Vec3;
   renderInfo: () => { calls: number; triangles: number };
 }
