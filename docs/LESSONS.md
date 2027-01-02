@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2-A (the lesson content) and 0.2-B (the lesson steps) are done: see [What 0.2-A settled](#what-02-a-settled) and [What 0.2-B settled](#what-02-b-settled). Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2-A (the lesson content), 0.2-B (the lesson steps) and 0.2-C (progress) are done: see what [A](#what-02-a-settled), [B](#what-02-b-settled) and [C](#what-02-c-settled) settled. Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -61,6 +61,14 @@ The content is in `src/teach/questions.ts`. `LESSONS` has one lesson for each si
 - **Another answer** can be picked once the last has been explained, and plays on from the freeze.
 - **The tick** needs one answer explained for every question, so two for the speed-up. Any answer counts.
 
+### What 0.2-C settled
+
+`Progress` in `src/teach/progress.ts` keeps the ids of finished lessons in the browser's storage, and nothing else.
+
+- **For 0.2-E:** make one `Progress`. When `run.done` turns true, call `finish(run.lesson.situation.id)`; use `has(id)` for the ticks and `count` for how many.
+- **If storage is blocked, full or broken**, lessons still work, and ticks last until the page is closed.
+- **Ticks belong to one browser on one device.** Clearing the browser's data clears them, and there's no reset button yet.
+
 ### Tasks
 
 | ID        | Task                                                                                                                                                                                                                    | Mostly in                                      | Needs      |
@@ -86,10 +94,11 @@ A, B, C and D can be worked on at the same time. D and E both change `main.ts`, 
 | `LSN-01` | In every lesson, the ball and all four players are the same for every answer until you hit it (done) |
 | `LSN-02` | The freeze comes before your swing starts (done)                                                     |
 | `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained (done)          |
-| `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh                     |
+| `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh (done)              |
 | `LSN-05` | Every situation has a lesson, and its wording doesn't give the answer away (done)                    |
 | `LSN-06` | What the questions and the lesson-only shots say about the ball is true (done)                       |
 | `LSN-07` | After each lesson comes the next, and Bob gives nothing away before the pick (done)                  |
+| `LSN-08` | Progress uses the browser's own storage, and keeps other tabs' ticks (done)                          |
 | `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload                      |
 | `E2E-11` | No verdict, in words, colour or link, before the pick                                                |
 | `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                               |
