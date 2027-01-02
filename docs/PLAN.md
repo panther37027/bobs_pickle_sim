@@ -27,4 +27,4 @@ Add it to `SITUATIONS`. The tests then check by themselves that it keeps the rul
 - Verdicts are "best choice", "sometimes" and "avoid", in words as well as colours.
 - Feet, inches and miles an hour.
 - The game engine (`game.ts`, `rules.ts`, `ai.ts`) stays, with its tests, for lessons where the student plays. The game's menus, controls and match screens were taken out; they're in the history if needed.
-- Bob's advice is common coaching advice, written by Claude. A coach should check it.
+- Bob's advice is common coaching advice, written by Claude, and read by a coach (2027-01-01). The tips in “Play it” (v0.3.0) are newer, and haven't been.

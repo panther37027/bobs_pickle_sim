@@ -66,6 +66,13 @@ const line = (color: number, opacity: number) =>
     toneMapped: false,
   });
 
+/** A choice to compare with, in its verdict's colour unless it has one of its own. */
+interface Other {
+  choice: Choice;
+  take: Take;
+  color?: number;
+}
+
 export class PathView {
   readonly root = new THREE.Group();
   private flights: { flight: Flight; bright: THREE.Mesh; faint: THREE.Mesh; steps: number }[] = [];
@@ -73,7 +80,7 @@ export class PathView {
   private others = new THREE.Group();
 
   /** Draw this choice, and the others it might be compared with. */
-  set(choice: Choice, take: Take, others: readonly { choice: Choice; take: Take }[]): void {
+  set(choice: Choice, take: Take, others: readonly Other[]): void {
     this.clear();
     for (const flight of take.flights) {
       const color = flight.shot === choice.key ? VERDICT_COLORS[choice.verdict] : PLAIN;
@@ -100,7 +107,7 @@ export class PathView {
       const bounce = o.take.events.find((e) => e.type === 'bounce' && e.t > f.from && e.t <= f.to);
       const mesh = new THREE.Mesh(
         tube(pathOf(o.take, f, bounce?.t ?? f.to)),
-        line(VERDICT_COLORS[o.choice.verdict], 0.6),
+        line(o.color ?? VERDICT_COLORS[o.choice.verdict], 0.6),
       );
       this.others.add(mesh);
     }

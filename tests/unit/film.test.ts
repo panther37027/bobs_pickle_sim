@@ -6,6 +6,7 @@ import { buildCast } from '../../src/teach/cast';
 import { Film, strokeAt } from '../../src/teach/film';
 import { PathView } from '../../src/teach/paths';
 import { type Freeze, freezeOf } from '../../src/teach/lesson';
+import { PLAY_LESSONS, Practice, SHOTS } from '../../src/teach/practice';
 import { LESSONS, LESSON_ONLY } from '../../src/teach/questions';
 import { SITUATIONS } from '../../src/teach/situations';
 import { loadBodies, noAssets } from './helpers/models';
@@ -103,6 +104,40 @@ describe('filming a situation', () => {
       joints.forEach((v, j) => (most = Math.max(most, Math.abs(v - again[i]![j]!))));
       expect(most, `picture ${i}`).toBeLessThan(1e-4);
     });
+  });
+
+  it('FLM-07 a shot being played is filmed as it happens, and the paddle meets the ball however late the press', () => {
+    const cast = buildCast(assets)!;
+    const face = new THREE.Vector3();
+    for (const [i, before] of [0.27, 0.14, 0.035].entries()) {
+      const p = new Practice(PLAY_LESSONS[0]!, 3);
+      p.send();
+      const film = new Film(p.take, cast, p.freeze, true);
+      const joints = () => {
+        film.show(p.timeline.t, cast.mesh);
+        return cast.mesh.skeleton.boneMatrices!.slice();
+      };
+      let away = Infinity;
+      let early: [number, Float32Array] | null = null;
+      while (p.step !== 'over') {
+        p.advance(1 / 60);
+        if (!p.played && p.timeline.t >= p.hitAt - before && p.hit(SHOTS[i]!.type))
+          film.retake(p.take, p.freeze);
+        const now = joints();
+        if (!early && p.timeline.t > 1) early = [p.timeline.t, now];
+        if (Math.abs(p.timeline.t - p.hitAt) <= 1 / 60)
+          away = Math.min(
+            away,
+            cast.players[0]!.paddleFace(face).distanceTo(
+              new THREE.Vector3().copy(p.take.ballAt(p.hitAt)),
+            ),
+          );
+      }
+      expect(away, `${before} s before`).toBeLessThan(0.25);
+      // Run back, it's what was seen the first time.
+      film.show(early![0], cast.mesh);
+      expect(cast.mesh.skeleton.boneMatrices!.slice()).toEqual(early![1]);
+    }
   });
 
   it('FLM-03 nobody jumps from one picture to the next', () => {

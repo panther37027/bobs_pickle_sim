@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2 is done. 0.3 is next, once a coach has read Bob's advice. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. In 0.3, the dink can be played; next, have people try it, before the third shot and the serve. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -124,14 +124,32 @@ Add each to [`QA_CHECKLIST.md`](QA_CHECKLIST.md) in the pull request that adds t
 
 ## 0.3 Play
 
-Break this into tasks when 0.2 is done. Start with the dink alone, and have people try it before doing the third shot and the serve.
+Start with the dink alone, and have people try it before doing the third shot and the serve.
+
+### What the dink settled (v0.3.0)
+
+- **Where it is:** `#learn/dink/play`, from “Play it” at the end of the lesson. `Practice` in `src/teach/practice.ts` takes a student through five balls; `PLAYABLE` lists the lessons that have it.
+- **Hitting:** tap their court to aim (or the arrow keys), then press Dink, Drive or Lob. The ball comes at half speed. It can be hit from its bounce until it arrives, 0.29 s (0.6 s as they see it), and the best moment to press is 0.14 s before it arrives, as in the game. A press before the bounce does nothing.
+- **Timing** is graded by `gradeFor`, and `applyShotError` makes an early or late shot less exact. The ball is always met at the same place, whatever the timing.
+- **A good shot** is a dink that lands in their kitchen and that they can't attack. Timing counts only through where the ball goes.
+- **The opponents** are in `src/sim/respond.ts`. They hit it down if they can reach it above the net, or let it bounce, or block it; and a shot nobody can reach wins the point.
+- **Filming** is done as it's played (`live` in `Film`), so there's no wait when they hit it.
+- **The tick** still comes from the questions. 3 good out of 5 is “well played”, and isn't saved, until every lesson can be played.
+- **Not read by a coach yet:** the tips after each shot (`tipFor`), which are new.
+
+### To try with people
+
+- Is 0.6 s long enough to press, and do they know when to?
+- A well-aimed dink nearly always comes out good. Is that encouraging, or too easy?
+
+### The plan
 
 - **Hitting.** `playOut` is pure, so a student's shot can take the place of the planned one: their aim becomes `to`, and their button becomes the shot type. The game engine already has timing grades (`gradeFor` in `src/sim/game.ts`) and errors that depend on them (`applyShotError` in `src/sim/shots.ts`).
 - **Opponents.** They need to respond to shots nobody planned. `src/sim/ai.ts` has the game's computer players.
 - **Players.** A film is made for a whole take before it's shown. A student's shot isn't known until they hit it, so the rest has to be filmed then, without a visible pause.
 - **Review.** Both paths, slowed down, and one tip that's true of what just happened.
 
-**Before 0.3 begins:** a pickleball coach should read Bob's advice. It's common coaching advice written by Claude, and no coach has checked it yet.
+**Before 0.3 began,** a coach read Bob's advice (2027-01-01) and it stayed as it was.
 
 ## 0.4 Finish
 
@@ -141,7 +159,7 @@ Break this into tasks when 0.2 is done. Start with the dink alone, and have peop
 
 ## Still to decide (Dan)
 
-- What counts as a good shot for "3 out of 5": where it lands, the choice, the timing, or all of them? Needed for 0.3.
+- What counts as a good shot for "3 out of 5", for the third shot and the serve. For the dink, see above.
 - Does any answer finish a 0.2 lesson, or only a good one? Until decided: any answer, once Bob has explained it.
 
 ## Working on it

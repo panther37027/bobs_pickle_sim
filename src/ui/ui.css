@@ -323,11 +323,12 @@ h1 {
 /* The screens in front of the court: only one at a time */
 body:not([data-place='coach']) :is(#situation, #look, #bob, #timeline),
 body:not([data-place='lesson']) :is(#lesson, #lesson-title),
-body:not([data-place='coach'], [data-place='lesson']) #names {
+body:not([data-place='practice']) :is(#practice, #practice-title),
+body:not([data-place='coach'], [data-place='lesson'], [data-place='practice']) #names {
   display: none;
 }
 /* A lesson */
-#lesson-title {
+:is(#lesson-title, #practice-title) {
   position: fixed;
   top: 12px;
   left: max(12px, env(safe-area-inset-left));
@@ -336,10 +337,10 @@ body:not([data-place='coach'], [data-place='lesson']) #names {
   border-radius: 14px;
   background: var(--card);
 }
-#lesson-title .back {
+:is(#lesson-title, #practice-title) .back {
   margin: 0;
 }
-#lesson-title h1 {
+:is(#lesson-title, #practice-title) h1 {
   margin: 0;
   outline: none;
 }
@@ -350,7 +351,7 @@ body:not([data-place='coach'], [data-place='lesson']) #names {
 .part:empty {
   display: none;
 }
-#lesson {
+:is(#lesson, #practice) {
   position: fixed;
   left: 50%;
   bottom: calc(12px + env(safe-area-inset-bottom));
@@ -420,6 +421,29 @@ body:not([data-place='coach'], [data-place='lesson']) #names {
   border-radius: 10px;
   font-weight: 700;
   text-decoration: none;
+}
+/* Playing it: the score, and the shots to hit */
+.score {
+  color: #4be37a;
+  font-weight: 700;
+}
+#practice-title :is(.ball, .score) {
+  display: inline-block;
+  margin: 2px 12px 0 0;
+}
+.ball {
+  color: var(--soft);
+}
+/* Its place is kept, so the court doesn't move */
+.ways .waiting {
+  visibility: hidden;
+}
+#practice .answers button {
+  border-left-width: 1px;
+  text-align: center;
+}
+#practice .answers [aria-disabled='true'] {
+  opacity: 0.55;
 }
 .card small {
   color: #4be37a;
@@ -582,16 +606,16 @@ dialog .close {
   #start h1 {
     font-size: 24px;
   }
-  #lesson-title {
+  :is(#lesson-title, #practice-title) {
     top: 8px;
     padding: 0 12px 6px;
   }
   /* The ways on go beside Bob's name, to leave more of the court */
-  #lesson {
+  :is(#lesson, #practice) {
     bottom: calc(6px + env(safe-area-inset-bottom));
     padding: 6px 10px;
   }
-  #lesson .head {
+  :is(#lesson, #practice) .head {
     min-height: 40px;
   }
   .ways {
@@ -654,10 +678,10 @@ dialog .close {
 }
 /* A phone held upright */
 @media (max-width: 620px) {
-  #lesson {
+  :is(#lesson, #practice) {
     padding: 8px 12px;
   }
-  #lesson .words {
+  :is(#lesson, #practice) .words {
     min-height: 0;
     margin-top: 4px;
     font-size: 15px;
@@ -717,5 +741,19 @@ dialog .close {
   }
   #bob {
     bottom: calc(126px + env(safe-area-inset-bottom));
+  }
+  /* Side by side, under a thumb */
+  #practice .answers {
+    grid-auto-flow: column;
+  }
+  #practice .answers button {
+    justify-content: center;
+    min-height: 56px;
+  }
+  #practice .ways {
+    gap: 4px;
+  }
+  #practice .ways > * {
+    padding: 0 8px;
   }
 }

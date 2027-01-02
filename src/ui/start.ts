@@ -29,7 +29,7 @@ export class Start {
   }
 
   show(place: Place): void {
-    this.root.hidden = place.at === 'coach' || (place.at === 'learn' && place.lesson !== null);
+    this.root.hidden = place.at !== 'home' && !(place.at === 'learn' && !place.lesson);
     this.root.replaceChildren(...this.screen(place));
     // Whoever's using a screen reader or the keyboard starts at the top of the new screen.
     if (this.shown) this.root.querySelector('h1')?.focus();

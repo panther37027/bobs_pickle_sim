@@ -300,3 +300,60 @@ test('E2E-14 what can go wrong is offered only after an answer, then plays and i
   await expect(page.locator('#lesson [aria-pressed="true"]')).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+/** Press a key at the right moment: in the page, so a slow computer doesn't make it late. */
+const swing = (page: Page, key: string) =>
+  page.evaluate(
+    (k) =>
+      new Promise<void>((done) => {
+        const look = () => {
+          if (window.__sim!.state().step !== 'now') return void requestAnimationFrame(look);
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: k }));
+          done();
+        };
+        look();
+      }),
+    key,
+  );
+
+test('E2E-15 from the dink lesson to playing it: aim, hit, a tip, a replay, and the next ball', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  const errors = await open(page, '#learn/dink');
+  const yours = page.getByRole('link', { name: 'Play it' });
+  const over = () => page.waitForFunction(() => window.__sim!.state().step === 'over');
+  const words = page.locator('#practice .words');
+  await toQuestion(page);
+  await expect(yours).toBeHidden();
+  await answers(page).first().click();
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await yours.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play the dink');
+  await expect(page.locator('#lesson')).toBeHidden();
+  const aim = () => page.evaluate(() => window.__sim!.aim()!);
+  const before = await aim();
+  await page.keyboard.press('ArrowLeft');
+  expect((await aim()).x).toBeCloseTo(before.x - 0.2);
+
+  await page.keyboard.press('Digit1'); // there's no ball yet
+  expect((await state(page)).step).toBe('ready');
+  const hit = swing(page, '1');
+  await button(page, '▶ Start').click();
+  await hit;
+  expect(await state(page)).toMatchObject({ step: 'away', choice: 'yours' });
+  await over();
+  await expect(words).toContainText('Bob’s dink is in blue.');
+  await expect(page.locator('#practice .shot')).toHaveText(/Good shot|Not quite/);
+  await button(page, '↻ Replay').click();
+  await page.waitForFunction(() => window.__sim!.state().playing);
+
+  // The next one goes by.
+  await button(page, 'Next ball').click();
+  await expect(page.locator('#practice-title .ball')).toHaveText('Ball 2 of 5');
+  await over();
+  await expect(words).toContainText('It got past you');
+  await page.getByRole('link', { name: '‹ Lesson' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('5. The dink');
+  expect(errors).toEqual([]);
+});

@@ -101,17 +101,17 @@ test('E2E-24 the opening screen and the way back to it fit, and work by touch', 
 });
 
 /** In a lesson, held either way, nothing's off the screen, cut off, covered or too small to tap. */
-async function lessonFits(page: Page) {
+async function lessonFits(page: Page, id = 'lesson') {
   const size = page.viewportSize()!;
   for (const [width, height] of [
     [size.height, size.width],
     [size.width, size.height],
   ] as const) {
     await page.setViewportSize({ width, height });
-    const wrong = await page.evaluate(() => {
+    const wrong = await page.evaluate((id) => {
       const out: string[] = [];
-      const card = document.querySelector('#lesson')!.getBoundingClientRect();
-      for (const el of document.querySelectorAll('#lesson, #lesson *, #lesson-title')) {
+      const card = document.querySelector(`#${id}`)!.getBoundingClientRect();
+      for (const el of document.querySelectorAll(`#${id}, #${id} *, #${id}-title`)) {
         const r = el.getBoundingClientRect();
         if (!r.width) continue;
         const name = el.id || el.textContent;
@@ -123,14 +123,14 @@ async function lessonFits(page: Page) {
           out.push(`${name} is cut off`);
       }
       if (card.height > innerHeight * 0.52) out.push(`the card is ${card.height} high`);
-      const title = document.querySelector('#lesson-title')!.getBoundingClientRect();
+      const title = document.querySelector(`#${id}-title`)!.getBoundingClientRect();
       if (title.bottom > card.top) out.push('the title is under the card');
-      const ways = document.querySelector('.ways')!.getBoundingClientRect();
-      const label = document.querySelector('#lesson .shot')!.getBoundingClientRect();
+      const ways = document.querySelector(`#${id} .ways`)!.getBoundingClientRect();
+      const label = document.querySelector(`#${id} .shot`)!.getBoundingClientRect();
       if (ways.top < label.bottom && ways.bottom > label.top && ways.left < label.right)
         out.push('the buttons cover the label');
       return out;
-    });
+    }, id);
     expect(wrong, `${width} by ${height}`).toEqual([]);
   }
 }
@@ -168,4 +168,65 @@ test('E2E-25 what can go wrong fits by touch, and the court doesn’t move when 
   await button(page, 'What can go wrong').tap();
   await page.waitForFunction(() => window.__sim!.state().step === 'explained');
   await lessonFits(page);
+});
+
+test('E2E-26 playing the dink by touch: everything fits, a tap aims, and a shot is hit as the finger lands', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await open(page, '#learn/dink');
+  await button(page, '▶ Start').tap();
+  await page.waitForFunction(() => window.__sim!.state().step === 'frozen');
+  await page.getByRole('button', { name: /^Cross-court/ }).tap();
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await lessonFits(page);
+  await page.getByRole('link', { name: 'Play it' }).tap();
+  await expect(page.locator('#practice')).toBeVisible();
+  await lessonFits(page, 'practice');
+
+  // Once the view has settled, a tap on their side of the net moves the aim.
+  await page.waitForTimeout(1500);
+  const before = await page.evaluate(() => window.__sim!.aim()!);
+  const { width, height } = page.viewportSize()!;
+  await page.touchscreen.tap(width * 0.4, height * 0.33);
+  const after = await page.evaluate(() => window.__sim!.aim()!);
+  expect(after).not.toEqual(before);
+  expect(after.z).toBeLessThan(0);
+
+  const hit = page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        const dink = [...document.querySelectorAll('#practice button')].find(
+          (b) => b.textContent === 'Dink',
+        )!;
+        const look = () => {
+          if (window.__sim!.state().step !== 'now') return void requestAnimationFrame(look);
+          dink.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+          done();
+        };
+        look();
+      }),
+  );
+  await button(page, '▶ Start').tap();
+  await hit;
+  expect((await state(page)).step).toBe('away');
+  await page.waitForFunction(() => window.__sim!.state().step === 'over');
+  await lessonFits(page, 'practice');
+});
+
+test('E2E-27 a whole round fits by touch, with its score and every way on', async ({ page }) => {
+  test.setTimeout(120_000); // five balls, drawn without a graphics card
+  await open(page, '#learn/dink/play');
+  await button(page, '▶ Start').tap();
+  for (let ball = 1; ball <= 5; ball++) {
+    await page.waitForFunction(() => window.__sim!.state().step === 'over', null, {
+      timeout: 30_000,
+    });
+    if (ball < 5) await button(page, 'Next ball').tap();
+  }
+  await expect(page.locator('#practice .words')).toContainText('0 good out of 5');
+  await expect(page.getByRole('link', { name: 'Next lesson' })).toBeVisible();
+  await lessonFits(page, 'practice');
+  await button(page, '5 more').tap();
+  await expect(page.locator('#practice-title .ball')).toHaveText('Ball 1 of 5');
 });

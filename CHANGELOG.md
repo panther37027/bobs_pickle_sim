@@ -2,6 +2,13 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## v0.3.0 — 2027-01-02
+
+### Added
+
+- **Play the dink yourself:** at the end of the dink lesson, or at `#learn/dink/play`. Five balls come, slowed down: tap their court to aim, let it bounce, then press Dink, Drive or Lob in time. The other side answers what you hit.
+- After each ball, a tip from Bob about that shot, your path beside his, and a slow replay. Three good dinks out of five is well played.
+
 ## v0.2.1 — 2027-01-01
 
 ### Added

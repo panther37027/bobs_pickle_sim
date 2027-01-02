@@ -7,10 +7,11 @@ import { cssColor } from '../render/color';
 import type { LessonRun } from '../teach/lesson';
 import { lessonAfter } from '../teach/lesson';
 import { VERDICT_COLORS } from '../teach/paths';
+import { canPlay } from '../teach/practice';
 import { type Answer, LESSONS, type Question } from '../teach/questions';
 import { VERDICTS } from '../teach/words';
 import { h } from './dom';
-import { LEARN_LINK, lessonLink } from './links';
+import { LEARN_LINK, lessonLink, playLink } from './links';
 
 export interface LessonActions {
   toggle(): void;
@@ -79,8 +80,13 @@ export class LessonPanel {
     const n = LESSONS.indexOf(run.lesson) + 1;
     show(this.title, `${n}. ${run.lesson.situation.title}`);
     const after = lessonAfter(run.lesson);
-    show(this.onward, after ? 'Next lesson' : 'All lessons');
-    this.onward.setAttribute('href', after ? lessonLink(after) : LEARN_LINK);
+    // Once they've chosen, they can play the shot themselves, where a lesson has that.
+    const yours = canPlay(run.lesson);
+    show(this.onward, yours ? 'Play it' : after ? 'Next lesson' : 'All lessons');
+    this.onward.setAttribute(
+      'href',
+      yours ? playLink(run.lesson) : after ? lessonLink(after) : LEARN_LINK,
+    );
     this.title.focus();
   }
 

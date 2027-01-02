@@ -1,4 +1,5 @@
 import './ui/ui.css';
+import { type MeshBasicMaterial, Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { Sfx } from './audio/sfx';
 import { assetBase, getAssets, loadAssets } from './render/assets';
@@ -26,6 +27,7 @@ import { SHIRTS, buildCast } from './teach/cast';
 import { Film } from './teach/film';
 import { type Freeze, LessonRun } from './teach/lesson';
 import { PathView } from './teach/paths';
+import { Practice, SHOTS, type Shot } from './teach/practice';
 import { Progress } from './teach/progress';
 import type { Answer } from './teach/questions';
 import { SITUATIONS, findSituation } from './teach/situations';
@@ -38,6 +40,7 @@ import { type Place, coachLink, placeOf } from './ui/links';
 import { locationFromUrl } from './ui/location';
 import { NameTags } from './ui/nameTags';
 import { Panel, type Switch } from './ui/panel';
+import { PracticePanel } from './ui/practicePanel';
 import { Start } from './ui/start';
 
 const { renderer, scene, camera } = createScene(document.getElementById('app')!);
@@ -79,7 +82,9 @@ let take = takeOf(situation, choice);
 const timeline = new Timeline(take);
 /** The lesson being taken, if there is one. It has its own timeline. */
 let run: LessonRun | null = null;
-const line = (): Timeline => run?.timeline ?? timeline;
+/** The shot being played by a student, if one is. It has its own timeline too. */
+let practice: Practice | null = null;
+const line = (): Timeline => (practice ?? run)?.timeline ?? timeline;
 
 // ---------- The scene ----------
 let venue: VenueHandle = emptyVenue(locationFromUrl(window.location) ?? 'gym');
@@ -89,7 +94,13 @@ const ball = new BallView(DEFAULT_PHYSICS.ballRadius);
 const paths = new PathView();
 const ring = makeRing(0xffffff);
 const names = new NameTags(document.body);
-scene.add(ball.root, paths.root, ring);
+/** Where a student is aiming: seen through the net. */
+const target = makeRing(0xf28c28);
+(target.material as MeshBasicMaterial).depthTest = false;
+target.scale.setScalar(0.8);
+target.visible = false;
+const BOBS_PATH = 0x5cc8ff;
+scene.add(ball.root, paths.root, ring, target);
 
 /** Something has changed: draw again, even while paused. */
 let dirty = true;
@@ -146,6 +157,31 @@ function stage(lesson: LessonRun): void {
   );
   dirty = true;
 }
+/** Put a student's ball on the court: on its way, or as they've hit it. */
+function stageBall(p: Practice): void {
+  situation = p.lesson.situation;
+  choice = p.choice;
+  take = p.take;
+  if (p.played) film?.retake(take, p.freeze);
+  else film = filmOfBall(p);
+  paths.set(choice, take, p.played ? [{ ...p.bob, color: BOBS_PATH }] : []);
+  dirty = true;
+}
+/** Filmed as it's played: nobody knows yet how it ends. */
+const filmOfBall = (p: Practice): Film | null => cast && new Film(p.take, cast, p.freeze, true);
+/** The next ball, or carry on with this one if the page was left. */
+function sendBall(): void {
+  if (!practice) return;
+  if (practice.send()) stageBall(practice);
+  else if (!practice.timeline.playing) practice.timeline.toggle();
+  dirty = true;
+}
+function hitBall(shot: Shot): void {
+  if (practice?.hit(shot)) stageBall(practice);
+}
+function aimBall(at: Spot): void {
+  if (practice?.aimAt(at)) dirty = true;
+}
 function answerWith(answer: Answer): void {
   if (run?.pick(answer)) stage(run);
 }
@@ -153,15 +189,20 @@ function answerWith(answer: Answer): void {
 /** To another screen. */
 function go(to: Place): void {
   line().playing = false;
-  if (run) view = 'coach';
+  if (run || practice) view = 'coach';
   place = to;
   run = to.at === 'learn' && to.lesson ? new LessonRun(to.lesson, takeOf) : null;
+  practice = to.at === 'practice' ? new Practice(to.lesson, Date.now()) : null;
   document.body.dataset.place = run ? 'lesson' : to.at;
   start.show(to);
   if (run) {
     stage(run);
     lessonPanel.open(run);
     view = 'you'; // close enough to judge the ball
+  } else if (practice) {
+    stageBall(practice);
+    practicePanel.open(practice);
+    view = 'you';
   } else if (to.at === 'coach') choose(to.situation, to.choice);
   else choose(FIRST.situation, FIRST.choice);
   // There's more or less of the window to show the court in.
@@ -201,7 +242,7 @@ const CEILING = 5.4;
 function frameView(): number {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const { top, bottom } = run ? lessonPanel.clear : panel.clear;
+  const { top, bottom } = (practice ? practicePanel : run ? lessonPanel : panel).clear;
   const clear = Math.max(h * 0.2, bottom - top);
   camera.aspect = w / clear;
   camera.setViewOffset(w, clear, 0, -top, w, h);
@@ -231,7 +272,10 @@ function backmost(s: Situation): Spot {
 }
 function lookFrom(id: ViewId): void {
   view = id;
-  const pose = viewPose(id, backmost(situation));
+  const you = backmost(situation);
+  // To hit the ball you have to see it, and it can come out to the side.
+  if (practice) you.x = practice.takeFrom.x;
+  const pose = viewPose(id, you);
   // From behind you isn't a view of the whole court, so a narrow window needn't widen it.
   const aspect = frameView();
   goal = id === 'you' ? pose : fitCourt(pose, aspect);
@@ -284,6 +328,14 @@ const lessonPanel = new LessonPanel(document.body, {
     if (run?.next()) stage(run);
   },
 });
+const practicePanel = new PracticePanel(document.body, {
+  send: sendBall,
+  hit: hitBall,
+  replay: () => {
+    practice?.replay();
+    dirty = true;
+  },
+});
 const panel = new Panel(document.body, {
   situation: (id) => {
     const s = findSituation(id)!;
@@ -333,7 +385,15 @@ function draw(): void {
   const at = take.ballAt(t);
   ball.update(at, null, false, 0);
   // What the coach has switched off is still there for a lesson.
-  paths.update(t, run !== null || on.paths, run !== null || on.compare);
+  const learning = run !== null || practice !== null;
+  paths.update(
+    t,
+    learning || on.paths,
+    // Bob's way, once theirs has been played.
+    practice ? practice.step === 'over' : learning || on.compare,
+  );
+  target.visible = practice !== null && practice.step !== 'away';
+  if (practice) target.position.set(practice.aim.x, 0.02, practice.aim.z);
   if (cast) film?.show(t, cast.mesh);
   const feet = situation.start.map((_, p) => take.feetAt(p, t));
   const you = feet[situation.focus]!;
@@ -347,7 +407,7 @@ function draw(): void {
   watched.z = at.z;
   camera.updateMatrixWorld();
   names.update(
-    run || on.names
+    learning || on.names
       ? feet.map((f, p) => ({
           name: nameOf(p, situation.focus),
           color: cssColor(SHIRTS[p]!),
@@ -356,7 +416,8 @@ function draw(): void {
       : null,
     camera,
   );
-  if (run) lessonPanel.now(run);
+  if (practice) practicePanel.now(practice);
+  else if (run) lessonPanel.now(run);
   else tellCoach(t, shot, ended);
   venue.cull?.(camera);
   picture.render(scene, camera);
@@ -386,7 +447,7 @@ function frame(ms: number): void {
   last = ms;
   moveCamera(dt);
   const { playing } = line();
-  hear((run ?? timeline).advance(dt));
+  hear((practice ?? run ?? timeline).advance(dt));
   if (run?.done) progress.finish(run.lesson.situation.id);
   if (!playing && !dirty) {
     resolution.pause();
@@ -414,8 +475,49 @@ function lessonKey(lesson: LessonRun, e: KeyboardEvent): void {
   else return;
   e.preventDefault();
 }
+/** Playing a shot: the arrows aim, the numbers hit, and space sends the ball. */
+function practiceKey(p: Practice, e: KeyboardEvent): void {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const way = AIM_KEYS[e.code];
+  const shot = SHOTS[Number(e.key) - 1];
+  if (way) aimBall({ x: p.aim.x + way[0] * AIM_STEP, z: p.aim.z + way[1] * AIM_STEP });
+  else if (e.repeat) return;
+  else if (shot) hitBall(shot.type);
+  else if (e.code === 'Space' && !(e.target as Element).closest?.('a, button')) sendBall();
+  else return;
+  e.preventDefault();
+}
+const AIM_STEP = 0.2;
+const AIM_KEYS: Readonly<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+/** A tap on the court aims there; a drag turns the picture. */
+const TAP = 10;
+const FLOOR = new Plane(new Vector3(0, 1, 0));
+const ray = new Raycaster();
+let pressed: { id: number; x: number; y: number } | null = null;
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  pressed = e.isPrimary ? { id: e.pointerId, x: e.clientX, y: e.clientY } : null;
+});
+renderer.domElement.addEventListener('pointerup', (e) => {
+  const from = pressed;
+  pressed = null;
+  if (!practice || from?.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX - from.x, e.clientY - from.y) > TAP) return;
+  const { innerWidth: w, innerHeight: h } = window;
+  ray.setFromCamera(new Vector2((e.clientX / w) * 2 - 1, 1 - (e.clientY / h) * 2), camera);
+  const at = ray.ray.intersectPlane(FLOOR, new Vector3());
+  // Only on their side: a tap on your own court isn't aiming.
+  if (at && at.z < 0) aimBall(at);
+});
+
 window.addEventListener('keydown', (e) => {
   sfx.unlock();
+  if (practice) return practiceKey(practice, e);
   if (run) return lessonKey(run, e);
   if (place.at !== 'coach' || panel.open || e.target instanceof HTMLSelectElement) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -467,7 +569,7 @@ void loadAssets().then(async (assets) => {
   showVenue(venue.id);
   cast = buildCast(assets);
   if (cast) scene.add(cast.mesh);
-  film = filmOf(choice, run?.freeze);
+  film = practice ? filmOfBall(practice) : filmOf(choice, run?.freeze);
   camera.updateMatrixWorld();
   await prepared();
   ready = true;
@@ -482,7 +584,7 @@ window.__sim = {
   frames: () => frames,
   state: () => ({
     place: place.at,
-    step: run?.step ?? null,
+    step: (practice ?? run)?.step ?? null,
     situation: situation.id,
     choice: choice.id,
     t: line().t,
@@ -493,6 +595,7 @@ window.__sim = {
     venue: venue.id,
   }),
   ball: () => take.ballAt(line().t),
+  aim: () => practice && { ...practice.aim },
   camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
   renderInfo: () => ({
     calls: renderer.info.render.calls,

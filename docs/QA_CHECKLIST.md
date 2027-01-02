@@ -33,6 +33,15 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `LSN-09` What can go wrong is there to see after an answer, and doesn’t count as one
 - `LSN-07` After each lesson comes the next, and Bob gives nothing away before the pick
 
+### Playing the shot — `tests/unit/practice.test.ts`
+
+- `PRC-01` The ball can be hit from its bounce until it arrives, once, and a missed one goes by
+- `PRC-02` Everything’s the same until they hit it, whatever they hit
+- `PRC-03` A well-timed dink into the kitchen is good, and aiming or timing badly tells
+- `PRC-04` The other side only does what people can, and by the rules
+- `PRC-05` What Bob says about the shot is true of it
+- `PRC-06` Five balls make a round, with a score; then it starts again
+
 ### Progress through the lessons — `tests/unit/progress.test.ts`
 
 - `LSN-04` Is saved and read back; missing, blocked or broken storage starts fresh
@@ -57,6 +66,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `FLM-04` A stroke begins before its ball and ends after it; without models there’s nobody to film
 - `FLM-05` In a lesson, a swing that waits for the freeze still meets the ball
 - `FLM-06` A take is filmed the same way every time, whatever the cast did before
+- `FLM-07` A shot being played is filmed as it happens, and the paddle meets the ball however late the press
 - `PTH-01` Paths appear as the ball flies, and the other choices only when comparing
 
 ### Links — `tests/unit/links.test.ts`
@@ -83,12 +93,15 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-11` No verdict, in words, colour or link, before the pick
 - `E2E-12` The opening screen leads to Coach and Learn and back, and v0.1 links still work
 - `E2E-14` What can go wrong is offered only after an answer, then plays and is explained
+- `E2E-15` From the dink lesson to playing it: aim, hit, a tip, a replay, and the next ball
 - `E2E-20` Plays by touch, with everything on the screen and big enough to tap
 - `E2E-21` The View panel opens and closes, and changes the view
 - `E2E-22` Held upright, it all still fits
 - `E2E-23` A lesson by touch, with everything on the screen and big enough to tap
 - `E2E-24` The opening screen and the way back to it fit, and work by touch
 - `E2E-25` What can go wrong fits by touch, and the court doesn’t move when it’s offered
+- `E2E-26` Playing the dink by touch: everything fits, a tap aims, and a shot is hit as the finger lands
+- `E2E-27` A whole round fits by touch, with its score and every way on
 
 ## Kept from the game
 
