@@ -276,3 +276,27 @@ test('E2E-11 no verdict, in words, colour or link, before the pick', async ({ pa
   await page.waitForFunction(() => window.__sim!.state().step === 'explained');
   await expect(page.locator('#lesson [style*="--verdict"]')).toHaveCount(1);
 });
+
+test('E2E-14 what can go wrong is offered only after an answer, then plays and is explained', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, '#learn/third-shot');
+  const slip = button(page, 'What can go wrong');
+  await expect(slip).toBeHidden();
+  await toQuestion(page);
+  await expect(slip).toBeHidden();
+  await page.keyboard.press('Digit3'); // nor by its number
+  expect((await state(page)).step).toBe('frozen');
+  await answers(page).first().click();
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await slip.click();
+  expect((await state(page)).choice).toBe('high-drop');
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await expect(page.locator('#lesson .shot')).toHaveText('What can go wrong');
+  await expect(page.locator('#lesson .words')).toContainText('A drop that floats is a gift');
+  await expect(slip).toHaveAttribute('aria-pressed', 'true');
+  // It isn't an answer, so it doesn't look like one they picked.
+  await expect(page.locator('#lesson [aria-pressed="true"]')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

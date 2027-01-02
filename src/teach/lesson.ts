@@ -35,6 +35,7 @@ export class LessonRun {
   take: Take;
   freeze: Freeze;
   private readonly explained = new Set<Answer>();
+  private readonly slips = new Map<Question, Answer>();
 
   constructor(
     readonly lesson: Lesson,
@@ -56,6 +57,13 @@ export class LessonRun {
   /** Every question has had an answer explained: the lesson gets its tick. */
   get done(): boolean {
     return this.lesson.questions.every((q) => q.answers.some((a) => this.explained.has(a)));
+  }
+  /** What can go wrong, to play like an answer. It isn't one: it can't earn the tick. */
+  get slip(): Answer | null {
+    const { question, slips } = this;
+    if (question.slip && !slips.has(question))
+      slips.set(question, { text: 'What can go wrong', choice: question.slip });
+    return slips.get(question) ?? null;
   }
   /** Whether they've seen how this answer turns out. */
   tried(answer: Answer): boolean {
@@ -83,10 +91,14 @@ export class LessonRun {
     this.settle();
   }
 
-  /** Pick an answer, or another one once the last has been explained. It plays on from the freeze. */
+  /**
+   * Pick an answer, or another one once the last has been explained. It plays on from the freeze.
+   * The slip can be picked too, but only after an answer.
+   */
   pick(answer: Answer): boolean {
     if (this.step !== 'frozen' && this.step !== 'explained') return false;
-    if (!this.question.answers.includes(answer)) return false;
+    const isSlip = answer === this.slip && this.step === 'explained';
+    if (!isSlip && !this.question.answers.includes(answer)) return false;
     this.answer = answer;
     this.take = this.takeOf(this.lesson.situation, answer.choice);
     this.timeline.load(this.take);

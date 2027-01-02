@@ -6,13 +6,13 @@ In Coach, pick a situation, play it, pause it, run it back, and compare the choi
 
 **Open it:** https://panther37027.github.io/bobs_pickle_sim/
 
-> Status: **v0.2.0** — eight situations for a coach to show, and a lesson on each where the student chooses the shot. Next: lessons where the student plays it. The plan: [`docs/LESSONS.md`](docs/LESSONS.md).
+> Status: **v0.2.1** — eight situations for a coach to show, and a lesson on each where the student chooses the shot. Next: lessons where the student plays it. The plan: [`docs/LESSONS.md`](docs/LESSONS.md).
 
 It grew out of [pickleball_1226](https://github.com/panther37027/pickleball_1226), and uses its ball physics, players and locations.
 
 ## Learn
 
-Each lesson takes a situation: watch the ball come, and it freezes before your shot. Pick what you'd do, see how it turns out, and hear why from Bob. Finished lessons get a tick, kept on your device. Space plays, and 1, 2 and 3 pick an answer.
+Each lesson takes a situation: watch the ball come, and it freezes before your shot. Pick what you'd do, see how it turns out, and hear why from Bob. Some lessons can then show what can go wrong. Finished lessons get a tick, kept on your device. Space plays, and 1, 2 and 3 pick an answer.
 
 Link to the list with https://panther37027.github.io/bobs_pickle_sim/#learn, or to a lesson with `#learn/dink`.
 

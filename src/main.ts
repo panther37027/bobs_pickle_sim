@@ -408,7 +408,7 @@ function frame(ms: number): void {
 /** In a lesson: space plays, and the numbers pick. A button that's been tabbed to keeps its own keys. */
 function lessonKey(lesson: LessonRun, e: KeyboardEvent): void {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
-  const answer = lesson.question.answers[Number(e.key) - 1];
+  const answer = [...lesson.question.answers, lesson.slip][Number(e.key) - 1];
   if (answer) answerWith(answer);
   else if (e.code === 'Space' && !(e.target as Element).closest?.('a, button')) play();
   else return;

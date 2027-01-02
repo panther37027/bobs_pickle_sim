@@ -24,7 +24,8 @@ describe('the freeze', () => {
     const cast = buildCast(assets)!;
     for (const { situation: s, questions } of LESSONS)
       for (const q of questions) {
-        const seen = q.answers.map(({ choice }) => {
+        const played = [...q.answers.map((a) => a.choice), ...(q.slip ? [q.slip] : [])];
+        const seen = played.map((choice) => {
           const name = `${s.id}/${choice.id}`;
           const take = playOut(s.start, choice);
           const freeze = freezeOf(take, choice.key);
@@ -105,6 +106,35 @@ describe('going through a lesson', () => {
     const serve = new LessonRun(lessonOn('serve'));
     serve.seek(99);
     expect(serve.pick(lessonOn('dink').questions[0]!.answers[0]!)).toBe(false);
+  });
+
+  it('LSN-09 what can go wrong is there to see after an answer, and doesn’t count as one', () => {
+    const withSlips = LESSONS.filter((l) => new LessonRun(l).slip);
+    expect(withSlips.map((l) => l.situation.id)).toEqual(['third-shot', 'dink', 'lob']);
+    for (const lesson of withSlips) {
+      const run = new LessonRun(lesson);
+      const [a, b] = run.question.answers;
+      const slip = run.slip!;
+      expect(run.slip).toBe(slip); // the same one each time
+      expect(run.pick(slip)).toBe(false);
+      run.seek(99);
+      expect([run.step, run.pick(slip)]).toEqual(['frozen', false]);
+      run.pick(a!);
+      expect(run.pick(slip)).toBe(false); // not while it plays
+      playOn(run);
+
+      expect(run.pick(slip)).toBe(true);
+      expect([run.step, run.timeline.t, run.timeline.playing]).toEqual([
+        'picked',
+        run.freeze.t,
+        true,
+      ]);
+      playOn(run);
+      expect([run.step, run.says]).toEqual(['explained', slip.choice.lesson]);
+      expect([run.tried(a!), run.tried(b!)]).toEqual([true, false]);
+      expect(run.pick(b!)).toBe(true); // and back to the answers
+    }
+    expect(new LessonRun(lessonOn('serve')).slip).toBeNull();
   });
 
   it('LSN-07 after each lesson comes the next, and Bob gives nothing away before the pick', () => {

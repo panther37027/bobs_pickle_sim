@@ -81,7 +81,8 @@ The content is in `src/teach/questions.ts`. `LESSONS` has one lesson for each si
 - **Lessons are watched from behind you**, close enough to judge how high the ball is. The picture can still be turned and zoomed.
 - **A lesson waits for Start**, so there's time to read the scene.
 - **After the pick**, the ball's path is in its verdict's colour. Answers already tried are drawn too, to compare.
-- **Not done:** the `slip` of a question ("what can go wrong") isn't shown anywhere yet, and there's no button to clear the ticks.
+- **What can go wrong** (v0.2.1): a question's `slip` is a dashed button after the answers, from when one has been explained. It plays from the freeze like an answer, but doesn't earn the tick.
+- **Not done:** there's no button to clear the ticks.
 
 ### Tasks
 

@@ -2,6 +2,12 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## v0.2.1 — 2027-01-01
+
+### Added
+
+- **What can go wrong:** the third shot, dink and lob lessons can show the right shot badly hit, and why it's trouble, once an answer has been explained.
+
 ## v0.2.0 — 2027-01-01
 
 ### Added
