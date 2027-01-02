@@ -564,10 +564,10 @@ dialog .close {
     margin-top: 6px;
     font-size: 16px;
   }
-  .row {
+  #situation .row {
     gap: 3px;
   }
-  .row > * {
+  #situation .row > * {
     min-width: 36px;
     padding: 0 3px;
   }
