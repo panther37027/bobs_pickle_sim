@@ -34,6 +34,7 @@ export class LessonPanel {
   private readonly onward = h('a', { class: 'onward' });
   private readonly card: HTMLElement;
   private buttons: { answer: Answer; el: HTMLElement; verdict: HTMLElement }[] = [];
+  private slip: HTMLElement | null = null;
   private asking: Question | null = null;
 
   constructor(
@@ -88,6 +89,7 @@ export class LessonPanel {
     const { question, step, timeline, answer } = run;
     if (question !== this.asking) this.ask(run);
     const shot = answer?.choice.shots[timeline.shot];
+    const slipping = answer !== null && answer === run.slip;
     show(
       this.label,
       step === 'watch'
@@ -95,9 +97,13 @@ export class LessonPanel {
         : step === 'frozen'
           ? 'Your turn'
           : timeline.ended
-            ? VERDICTS[answer!.choice.verdict]
+            ? slipping
+              ? answer.text
+              : VERDICTS[answer!.choice.verdict]
             : timeline.shot < answer!.choice.key
-              ? 'Your choice'
+              ? slipping
+                ? answer.text
+                : 'Your choice'
               : shot!.label,
     );
     show(this.words, run.says);
@@ -109,6 +115,10 @@ export class LessonPanel {
       show(verdict, known ? VERDICTS[a.choice.verdict] : '');
       if (known) el.style.setProperty('--verdict', cssColor(VERDICT_COLORS[a.choice.verdict]));
     }
+    // Its place is kept where it would make the card taller, so the court doesn't move.
+    this.slip?.classList.toggle('waiting', !run.question.answers.some((a) => run.tried(a)));
+    this.slip?.setAttribute('aria-pressed', String(slipping));
+    this.slip?.setAttribute('aria-disabled', String(step === 'picked'));
     show(
       this.play,
       timeline.playing
@@ -140,6 +150,17 @@ export class LessonPanel {
       );
       return { answer, el, verdict };
     });
-    this.answers.replaceChildren(...this.buttons.map((b) => b.el));
+    const { slip } = run;
+    this.slip =
+      slip &&
+      h(
+        'button',
+        { type: 'button', class: 'slip waiting', onclick: () => this.act.pick(slip) },
+        slip.text,
+      );
+    this.answers.replaceChildren(
+      ...this.buttons.map((b) => b.el),
+      ...(this.slip ? [this.slip] : []),
+    );
   }
 }
