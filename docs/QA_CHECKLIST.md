@@ -32,6 +32,11 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `LSN-03` The steps go in order, and a lesson is ticked only once an answer has been explained
 - `LSN-07` After each lesson comes the next, and Bob gives nothing away before the pick
 
+### Progress through the lessons — `tests/unit/progress.test.ts`
+
+- `LSN-04` Is saved and read back; missing, blocked or broken storage starts fresh
+- `LSN-08` Uses the browser’s own storage, even where asking for it fails, and keeps other tabs’ ticks
+
 ### Playing, words and views — `tests/unit/timeline.test.ts`
 
 - `TIM-01` Plays to the end at the speed asked, reporting each event once
