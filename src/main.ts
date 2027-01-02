@@ -30,9 +30,11 @@ import { Timeline } from './teach/timeline';
 import { type ViewId, VIEWS, viewPose } from './teach/views';
 import { bobSays, factsOf, nameOf, shotAt } from './teach/words';
 import './testHook';
+import { type Place, coachLink, placeOf } from './ui/links';
 import { locationFromUrl } from './ui/location';
 import { NameTags } from './ui/nameTags';
 import { Panel, type Switch } from './ui/panel';
+import { Start } from './ui/start';
 
 const { renderer, scene, camera } = createScene(document.getElementById('app')!);
 const sharpestNow = () => sharpest(window.devicePixelRatio, window.innerWidth, window.innerHeight);
@@ -62,13 +64,17 @@ function takeOf(s: Situation, c: Choice): Take {
 const films = new Map<Choice, Film>();
 const FILMS_KEPT = 4;
 
-/** The link's situation and choice: …#third-shot/drop. */
-function fromHash(): [Situation, Choice] {
-  const [id, choiceId] = window.location.hash.slice(1).split('/');
-  const s = findSituation(id ?? '') ?? SITUATIONS[0]!;
-  return [s, s.choices.find((c) => c.id === choiceId) ?? s.choices[0]!];
-}
-let [situation, choice] = fromHash();
+/**
+ * Lessons aren't ready (0.2-E), so the live site opens on the coach's tool and nothing leads to them.
+ * They're open while developing, and to the browser tests. Take this out to open them to everyone.
+ */
+const lessonsOpen = import.meta.env.DEV || window.__lessonsOpen === true;
+/** Where the link goes: the opening screen, the coach's tool, or the lessons. */
+const linked = () => placeOf(window.location.hash, lessonsOpen);
+let place: Place = linked();
+const FIRST = { situation: SITUATIONS[0]!, choice: SITUATIONS[0]!.choices[0]! };
+// The court is behind every screen, so there's always a situation on it.
+let { situation, choice } = place.at === 'coach' ? place : FIRST;
 let take = takeOf(situation, choice);
 const timeline = new Timeline(take);
 
@@ -112,8 +118,21 @@ function choose(s: Situation, c: Choice): void {
     s.choices.filter((o) => o !== c).map((o) => ({ choice: o, take: takeOf(s, o) })),
   );
   panel.situation(s, c.id, take);
-  history.replaceState(null, '', `#${s.id}/${c.id}`);
+  if (place.at === 'coach') history.replaceState(null, '', coachLink(s, c));
   if (moved && view) lookFrom(view);
+  dirty = true;
+}
+
+/** To another screen. */
+function go(to: Place): void {
+  place = to;
+  timeline.playing = false;
+  document.body.dataset.place = to.at;
+  start.show(to);
+  if (to.at === 'coach') choose(to.situation, to.choice);
+  // There's more or less of the window to show the court in.
+  if (view) lookFrom(view);
+  else frameView();
   dirty = true;
 }
 
@@ -222,7 +241,8 @@ function tryChoice(c: Choice): void {
   choose(situation, c);
   play();
 }
-const panel = new Panel(document.body, {
+const start = new Start(document.body);
+const panel = new Panel(document.body, lessonsOpen, {
   situation: (id) => {
     const s = findSituation(id)!;
     choose(s, s.choices[0]!);
@@ -339,7 +359,7 @@ function frame(ms: number): void {
 // ---------- Keys, windows and sound ----------
 window.addEventListener('keydown', (e) => {
   sfx.unlock();
-  if (panel.open || e.target instanceof HTMLSelectElement) return;
+  if (place.at !== 'coach' || panel.open || e.target instanceof HTMLSelectElement) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const choiceKey = situation.choices[Number(e.key) - 1];
   if (e.code === 'Space') {
@@ -361,7 +381,7 @@ window.addEventListener('keydown', (e) => {
 });
 // Safari starts sound when a finger lifts, not when it lands.
 for (const type of ['pointerdown', 'touchend']) window.addEventListener(type, () => sfx.unlock());
-window.addEventListener('hashchange', () => choose(...fromHash()));
+window.addEventListener('hashchange', () => go(linked()));
 document.addEventListener('visibilitychange', () => {
   last = null;
   if (document.hidden) timeline.playing = false;
@@ -377,7 +397,7 @@ window.addEventListener('resize', () => {
 
 // ---------- Start ----------
 choose(situation, choice);
-lookFrom('coach');
+go(place);
 /** Shaders can take a while: have them ready before the first picture, but never wait for ever. */
 const prepared = () =>
   Promise.race([
@@ -403,6 +423,7 @@ window.__sim = {
   people: () => cast !== null,
   frames: () => frames,
   state: () => ({
+    place: place.at,
     situation: situation.id,
     choice: choice.id,
     t: timeline.t,

@@ -157,3 +157,52 @@ test('E2E-09 still opens, without players, if the models can’t be loaded', asy
   await button(page, 'Next shot').click();
   expect((await state(page)).shot).toBe(0);
 });
+
+/** As it'll be once lessons are ready. */
+const withLessons = (page: Page) => page.addInitScript(() => (window.__lessonsOpen = true));
+
+test('E2E-12 the opening screen leads to Coach and Learn and back, and v0.1 links still work', async ({
+  page,
+}) => {
+  await withLessons(page);
+  const errors = await open(page);
+  const heading = page.getByRole('heading', { level: 1 });
+  const go = (name: string | RegExp) => page.getByRole('link', { name }).click();
+  await expect(heading).toHaveText('Bob’s Pickle Sim');
+  await expect(page.locator('#timeline')).toBeHidden();
+  await page.keyboard.press('Space'); // nothing to play here
+  expect(await state(page)).toMatchObject({ place: 'home', playing: false });
+
+  await go(/^Coach/);
+  await expect(heading).toHaveText('1. The serve');
+  expect(new URL(page.url()).hash).toBe('#serve/deep');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__sim!.state().playing);
+  await go('Coach or Learn');
+  await expect(heading).toHaveText('Bob’s Pickle Sim');
+  expect((await state(page)).playing).toBe(false);
+
+  await go(/^Learn/);
+  await expect(page.getByRole('navigation', { name: 'Lessons' }).getByRole('link')).toHaveCount(8);
+  await go(/The dink/);
+  await expect(heading).toHaveText('The dink');
+  expect(new URL(page.url()).hash).toBe('#learn/dink');
+  await go(/Lessons/);
+  await expect(heading).toHaveText('Lessons with Bob');
+  await page.goBack();
+  await expect(heading).toHaveText('The dink');
+
+  // A link from v0.1 skips all that.
+  await page.evaluate(() => (location.hash = '#third-shot/drive'));
+  await expect(heading).toHaveText('3. The third shot');
+  expect(await state(page)).toMatchObject({ place: 'coach', choice: 'drive' });
+  await expect(page.locator('#start')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('E2E-13 until lessons are ready, nothing leads to them', async ({ page }) => {
+  await open(page, '#learn/dink');
+  expect(await state(page)).toMatchObject({ place: 'coach', situation: 'serve' });
+  await expect(page.locator('#start')).toBeHidden();
+  await expect(page.getByRole('link', { name: /Learn/ })).toHaveCount(0);
+});

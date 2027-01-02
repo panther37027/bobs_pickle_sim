@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2-A (the lesson content), 0.2-B (the lesson steps) and 0.2-C (progress) are done: see what [A](#what-02-a-settled), [B](#what-02-b-settled) and [C](#what-02-c-settled) settled. Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2-A to 0.2-D are done: see what [A](#what-02-a-settled), [B](#what-02-b-settled), [C](#what-02-c-settled) and [D](#what-02-d-settled) settled. 0.2-E, the lesson screens, is next. Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -69,6 +69,14 @@ The content is in `src/teach/questions.ts`. `LESSONS` has one lesson for each si
 - **If storage is blocked, full or broken**, lessons still work, and ticks last until the page is closed.
 - **Ticks belong to one browser on one device.** Clearing the browser's data clears them, and there's no reset button yet.
 
+### What 0.2-D settled
+
+- **The opening screen shows on every visit**, so on a shared tablet the next student doesn't land where the last one left off. A link to a situation or a lesson skips it.
+- **Links** are in `src/ui/links.ts`: `#learn` is the list, `#learn/dink` a lesson, `#coach` the coach's tool, and v0.1's links are unchanged. `placeOf` says where a link goes.
+- **The screens** in front of the court are in `src/ui/start.ts`. They're plain links, so the browser's back button works.
+- **It's all hidden on the live site** until there are lessons, and open with `npm run dev`. The browser tests open it with `window.__lessonsOpen`.
+- **For 0.2-E:** replace the "isn't ready yet" screen in `start.ts`, add ticks to the list, then take `lessonsOpen` out of `main.ts` and `E2E-13` out of the tests. `E2E-01` and others open the page without a link, so they'll need `#coach`.
+
 ### Tasks
 
 | ID        | Task                                                                                                                                                                                                                    | Mostly in                                      | Needs      |
@@ -101,7 +109,8 @@ A, B, C and D can be worked on at the same time. D and E both change `main.ts`, 
 | `LSN-08` | Progress uses the browser's own storage, and keeps other tabs' ticks (done)                          |
 | `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload                      |
 | `E2E-11` | No verdict, in words, colour or link, before the pick                                                |
-| `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                               |
+| `LNK-01` | Links go to the opening screen, a situation, or a lesson, and give nothing away (done)               |
+| `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work (done)                        |
 | `E2E-23` | A lesson by touch, with everything on the screen and big enough to tap                               |
 
 Add each to [`QA_CHECKLIST.md`](QA_CHECKLIST.md) in the pull request that adds the test.

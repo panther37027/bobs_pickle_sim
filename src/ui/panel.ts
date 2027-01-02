@@ -12,6 +12,7 @@ import { VIEWS, type ViewId } from '../teach/views';
 import { type Fact, VERDICTS } from '../teach/words';
 import { CREDITS, LICENCE_URLS, MADE_BY } from './credits';
 import { h } from './dom';
+import { HOME_LINK } from './links';
 import { VENUE_CHOICES } from './location';
 
 declare const __APP_VERSION__: string;
@@ -74,6 +75,8 @@ export class Panel {
 
   constructor(
     host: HTMLElement,
+    /** Whether there's an opening screen to go back to. */
+    home: boolean,
     private readonly act: PanelActions,
   ) {
     const pick = (id: string) => () => {
@@ -160,7 +163,10 @@ export class Panel {
         { id: 'situation', 'aria-label': 'Situation' },
         h(
           'div',
-          { class: 'row' },
+          { class: home ? 'row with-home' : 'row' },
+          home
+            ? h('a', { class: 'home', href: HOME_LINK, 'aria-label': 'Coach or Learn' }, '⌂')
+            : null,
           button('☰ Situations', () => this.list.showModal(), { class: 'all' }),
           button('‹', () => this.step(-1), { 'aria-label': 'Previous situation' }),
           button('›', () => this.step(1), { 'aria-label': 'Next situation' }),
@@ -223,6 +229,8 @@ export class Panel {
   get clear(): { top: number; bottom: number } {
     const box = (id: string) => document.getElementById(id)!.getBoundingClientRect();
     const choices = box('situation');
+    // Behind another screen, it has the whole window.
+    if (!choices.width) return { top: 0, bottom: window.innerHeight };
     return {
       top: choices.width > window.innerWidth * 0.6 ? choices.bottom : 0,
       bottom: box('bob').top,

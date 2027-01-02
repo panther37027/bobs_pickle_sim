@@ -7,6 +7,7 @@ Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther3702
 - Questions and answers for the eight lessons to come (0.2-A). Nothing on the page uses them yet.
 - The steps of a lesson, and the moment it freezes (0.2-B). Nothing on the page uses these yet either.
 - Finished lessons are remembered on the device (0.2-C), once there are lessons to finish.
+- An opening screen, Coach or Learn, and a link for each lesson (0.2-D). Hidden until the lessons are ready: the site still opens on the coach's tool.
 
 ## v0.1.0 — 2027-01-01
 
