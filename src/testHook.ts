@@ -9,6 +9,8 @@ export interface TestHook {
   frames: () => number;
   state: () => {
     place: string;
+    /** How far through a lesson: null outside one. */
+    step: string | null;
     situation: string;
     choice: string;
     t: number;
@@ -26,7 +28,5 @@ export interface TestHook {
 declare global {
   interface Window {
     __sim?: TestHook;
-    /** Set by the browser tests to see the lessons before they're ready. */
-    __lessonsOpen?: boolean;
   }
 }

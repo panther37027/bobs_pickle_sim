@@ -24,12 +24,16 @@ import {
 } from './sim/situation';
 import { SHIRTS, buildCast } from './teach/cast';
 import { Film } from './teach/film';
+import { type Freeze, LessonRun } from './teach/lesson';
 import { PathView } from './teach/paths';
+import { Progress } from './teach/progress';
+import type { Answer } from './teach/questions';
 import { SITUATIONS, findSituation } from './teach/situations';
 import { Timeline } from './teach/timeline';
 import { type ViewId, VIEWS, viewPose } from './teach/views';
 import { bobSays, factsOf, nameOf, shotAt } from './teach/words';
 import './testHook';
+import { LessonPanel } from './ui/lessonPanel';
 import { type Place, coachLink, placeOf } from './ui/links';
 import { locationFromUrl } from './ui/location';
 import { NameTags } from './ui/nameTags';
@@ -60,23 +64,22 @@ function takeOf(s: Situation, c: Choice): Take {
   if (!found) takes.set(c, (found = playOut(s.start, c)));
   return found;
 }
-/** The films of the last few choices: each is a few megabytes. */
+/** The films of the last few choices: each is a few megabytes. A lesson's are its own: see Film. */
 const films = new Map<Choice, Film>();
+const lessonFilms = new Map<Choice, Film>();
 const FILMS_KEPT = 4;
 
-/**
- * Lessons aren't ready (0.2-E), so the live site opens on the coach's tool and nothing leads to them.
- * They're open while developing, and to the browser tests. Take this out to open them to everyone.
- */
-const lessonsOpen = import.meta.env.DEV || window.__lessonsOpen === true;
 /** Where the link goes: the opening screen, the coach's tool, or the lessons. */
-const linked = () => placeOf(window.location.hash, lessonsOpen);
+const linked = () => placeOf(window.location.hash);
 let place: Place = linked();
 const FIRST = { situation: SITUATIONS[0]!, choice: SITUATIONS[0]!.choices[0]! };
 // The court is behind every screen, so there's always a situation on it.
 let { situation, choice } = place.at === 'coach' ? place : FIRST;
 let take = takeOf(situation, choice);
 const timeline = new Timeline(take);
+/** The lesson being taken, if there is one. It has its own timeline. */
+let run: LessonRun | null = null;
+const line = (): Timeline => run?.timeline ?? timeline;
 
 // ---------- The scene ----------
 let venue: VenueHandle = emptyVenue(locationFromUrl(window.location) ?? 'gym');
@@ -92,15 +95,17 @@ scene.add(ball.root, paths.root, ring);
 let dirty = true;
 let ready = false;
 
-function filmOf(c: Choice): Film | null {
+/** The film of the take being shown. */
+function filmOf(c: Choice, freeze: Freeze | null = null): Film | null {
   if (!cast) return null;
-  const found = films.get(c) ?? new Film(take, cast);
+  const kept = freeze ? lessonFilms : films;
+  const found = kept.get(c) ?? new Film(take, cast, freeze);
   // The newest goes last, and the oldest go.
-  films.delete(c);
-  films.set(c, found);
-  for (const old of films.keys()) {
-    if (films.size <= FILMS_KEPT) break;
-    films.delete(old);
+  kept.delete(c);
+  kept.set(c, found);
+  for (const old of kept.keys()) {
+    if (kept.size <= FILMS_KEPT) break;
+    kept.delete(old);
   }
   return found;
 }
@@ -123,13 +128,42 @@ function choose(s: Situation, c: Choice): void {
   dirty = true;
 }
 
+/** Put a lesson's take on the court: the way in to the question, or the answer they picked. */
+function stage(lesson: LessonRun): void {
+  const { answers } = lesson.question;
+  situation = lesson.lesson.situation;
+  choice = (lesson.answer ?? answers[0]!).choice;
+  take = lesson.take;
+  film = filmOf(choice, lesson.freeze);
+  // To compare with: only the answers they've already seen.
+  const seen = answers
+    .map((a) => a.choice)
+    .filter((c, i) => c !== choice && lesson.tried(answers[i]!));
+  paths.set(
+    choice,
+    take,
+    lesson.answer ? seen.map((c) => ({ choice: c, take: takeOf(situation, c) })) : [],
+  );
+  dirty = true;
+}
+function answerWith(answer: Answer): void {
+  if (run?.pick(answer)) stage(run);
+}
+
 /** To another screen. */
 function go(to: Place): void {
+  line().playing = false;
+  if (run) view = 'coach';
   place = to;
-  timeline.playing = false;
-  document.body.dataset.place = to.at;
+  run = to.at === 'learn' && to.lesson ? new LessonRun(to.lesson, takeOf) : null;
+  document.body.dataset.place = run ? 'lesson' : to.at;
   start.show(to);
-  if (to.at === 'coach') choose(to.situation, to.choice);
+  if (run) {
+    stage(run);
+    lessonPanel.open(run);
+    view = 'you'; // close enough to judge the ball
+  } else if (to.at === 'coach') choose(to.situation, to.choice);
+  else choose(FIRST.situation, FIRST.choice);
   // There's more or less of the window to show the court in.
   if (view) lookFrom(view);
   else frameView();
@@ -167,7 +201,7 @@ const CEILING = 5.4;
 function frameView(): number {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const { top, bottom } = panel.clear;
+  const { top, bottom } = run ? lessonPanel.clear : panel.clear;
   const clear = Math.max(h * 0.2, bottom - top);
   camera.aspect = w / clear;
   camera.setViewOffset(w, clear, 0, -top, w, h);
@@ -225,7 +259,7 @@ function moveCamera(dt: number): void {
 
 // ---------- The page ----------
 function play(): void {
-  timeline.toggle();
+  line().toggle();
   dirty = true;
 }
 function jump(way: 1 | -1): void {
@@ -241,8 +275,16 @@ function tryChoice(c: Choice): void {
   choose(situation, c);
   play();
 }
-const start = new Start(document.body);
-const panel = new Panel(document.body, lessonsOpen, {
+const progress = new Progress();
+const start = new Start(document.body, progress);
+const lessonPanel = new LessonPanel(document.body, {
+  toggle: play,
+  pick: answerWith,
+  next: () => {
+    if (run?.next()) stage(run);
+  },
+});
+const panel = new Panel(document.body, {
   situation: (id) => {
     const s = findSituation(id)!;
     choose(s, s.choices[0]!);
@@ -287,10 +329,11 @@ function hear(events: readonly TakeEvent[]): void {
 // ---------- Drawing ----------
 let frames = 0;
 function draw(): void {
-  const { t, shot, ended } = timeline;
+  const { t, shot, ended } = line();
   const at = take.ballAt(t);
   ball.update(at, null, false, 0);
-  paths.update(t, on.paths, on.compare);
+  // What the coach has switched off is still there for a lesson.
+  paths.update(t, run !== null || on.paths, run !== null || on.compare);
   if (cast) film?.show(t, cast.mesh);
   const feet = situation.start.map((_, p) => take.feetAt(p, t));
   const you = feet[situation.focus]!;
@@ -304,7 +347,7 @@ function draw(): void {
   watched.z = at.z;
   camera.updateMatrixWorld();
   names.update(
-    on.names
+    run || on.names
       ? feet.map((f, p) => ({
           name: nameOf(p, situation.focus),
           color: cssColor(SHIRTS[p]!),
@@ -313,6 +356,13 @@ function draw(): void {
       : null,
     camera,
   );
+  if (run) lessonPanel.now(run);
+  else tellCoach(t, shot, ended);
+  venue.cull?.(camera);
+  picture.render(scene, camera);
+  frames++;
+}
+function tellCoach(t: number, shot: number, ended: boolean): void {
   // At the end, the numbers of the shot it was all about.
   const shown = shotAt(take, ended ? choice.key : shot);
   panel.now({
@@ -323,9 +373,6 @@ function draw(): void {
     words: bobSays(situation, choice, shot, ended),
     facts: shown ? factsOf(shown.hit, shown.flight) : [],
   });
-  venue.cull?.(camera);
-  picture.render(scene, camera);
-  frames++;
 }
 
 let last: number | null = null;
@@ -338,8 +385,9 @@ function frame(ms: number): void {
   const dt = Math.min(gap / 1000, 0.25);
   last = ms;
   moveCamera(dt);
-  const { playing } = timeline;
-  hear(timeline.advance(dt));
+  const { playing } = line();
+  hear((run ?? timeline).advance(dt));
+  if (run?.done) progress.finish(run.lesson.situation.id);
   if (!playing && !dirty) {
     resolution.pause();
     return;
@@ -357,8 +405,18 @@ function frame(ms: number): void {
 }
 
 // ---------- Keys, windows and sound ----------
+/** In a lesson: space plays, and the numbers pick. A button that's been tabbed to keeps its own keys. */
+function lessonKey(lesson: LessonRun, e: KeyboardEvent): void {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const answer = lesson.question.answers[Number(e.key) - 1];
+  if (answer) answerWith(answer);
+  else if (e.code === 'Space' && !(e.target as Element).closest?.('a, button')) play();
+  else return;
+  e.preventDefault();
+}
 window.addEventListener('keydown', (e) => {
   sfx.unlock();
+  if (run) return lessonKey(run, e);
   if (place.at !== 'coach' || panel.open || e.target instanceof HTMLSelectElement) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const choiceKey = situation.choices[Number(e.key) - 1];
@@ -384,7 +442,7 @@ for (const type of ['pointerdown', 'touchend']) window.addEventListener(type, ()
 window.addEventListener('hashchange', () => go(linked()));
 document.addEventListener('visibilitychange', () => {
   last = null;
-  if (document.hidden) timeline.playing = false;
+  if (document.hidden) line().playing = false;
   dirty = true;
 });
 window.addEventListener('resize', () => {
@@ -409,7 +467,7 @@ void loadAssets().then(async (assets) => {
   showVenue(venue.id);
   cast = buildCast(assets);
   if (cast) scene.add(cast.mesh);
-  film = filmOf(choice);
+  film = filmOf(choice, run?.freeze);
   camera.updateMatrixWorld();
   await prepared();
   ready = true;
@@ -424,16 +482,17 @@ window.__sim = {
   frames: () => frames,
   state: () => ({
     place: place.at,
+    step: run?.step ?? null,
     situation: situation.id,
     choice: choice.id,
-    t: timeline.t,
+    t: line().t,
     length: take.length,
-    playing: timeline.playing,
-    shot: timeline.shot,
+    playing: line().playing,
+    shot: line().shot,
     view,
     venue: venue.id,
   }),
-  ball: () => take.ballAt(timeline.t),
+  ball: () => take.ballAt(line().t),
   camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
   renderInfo: () => ({
     calls: renderer.info.render.calls,

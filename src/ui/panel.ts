@@ -75,8 +75,6 @@ export class Panel {
 
   constructor(
     host: HTMLElement,
-    /** Whether there's an opening screen to go back to. */
-    home: boolean,
     private readonly act: PanelActions,
   ) {
     const pick = (id: string) => () => {
@@ -163,10 +161,8 @@ export class Panel {
         { id: 'situation', 'aria-label': 'Situation' },
         h(
           'div',
-          { class: home ? 'row with-home' : 'row' },
-          home
-            ? h('a', { class: 'home', href: HOME_LINK, 'aria-label': 'Coach or Learn' }, '⌂')
-            : null,
+          { class: 'row' },
+          h('a', { class: 'home', href: HOME_LINK, 'aria-label': 'Coach or Learn' }, '⌂'),
           button('☰ Situations', () => this.list.showModal(), { class: 'all' }),
           button('‹', () => this.step(-1), { 'aria-label': 'Previous situation' }),
           button('›', () => this.step(1), { 'aria-label': 'Next situation' }),

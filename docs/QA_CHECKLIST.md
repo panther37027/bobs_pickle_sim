@@ -61,7 +61,6 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 ### Links — `tests/unit/links.test.ts`
 
 - `LNK-01` Go to the opening screen, a situation, or a lesson, and give nothing away
-- `LNK-02` Until lessons are open, every link goes to the coach’s tool
 
 ### Locations — `tests/unit/location.test.ts`
 
@@ -70,7 +69,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 
 ### In a browser — `tests/e2e/`
 
-- `E2E-01` Opens on the first situation, with its players and no errors
+- `E2E-01` Coach opens on the first situation, with its players and no errors
 - `E2E-02` Plays to the end, with Bob’s lesson there; paused, it stops drawing
 - `E2E-03` Steps from shot to shot, and back to just where it was
 - `E2E-04` Picks situations and choices, and the link follows
@@ -79,11 +78,13 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-07` Every location opens by its link or from the list
 - `E2E-08` Credits name everyone, and the version
 - `E2E-09` Still opens, without players, if the models can’t be loaded
+- `E2E-10` A whole lesson, from the list to its tick, and the tick is there after a reload
+- `E2E-11` No verdict, in words, colour or link, before the pick
 - `E2E-12` The opening screen leads to Coach and Learn and back, and v0.1 links still work
-- `E2E-13` Until lessons are ready, nothing leads to them
 - `E2E-20` Plays by touch, with everything on the screen and big enough to tap
 - `E2E-21` The View panel opens and closes, and changes the view
 - `E2E-22` Held upright, it all still fits
+- `E2E-23` A lesson by touch, with everything on the screen and big enough to tap
 - `E2E-24` The opening screen and the way back to it fit, and work by touch
 
 ## Kept from the game

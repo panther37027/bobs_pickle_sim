@@ -2,12 +2,19 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
-## Unreleased
+## v0.2.0 — 2027-01-01
 
-- Questions and answers for the eight lessons to come (0.2-A). Nothing on the page uses them yet.
-- The steps of a lesson, and the moment it freezes (0.2-B). Nothing on the page uses these yet either.
-- Finished lessons are remembered on the device (0.2-C), once there are lessons to finish.
-- An opening screen, Coach or Learn, and a link for each lesson (0.2-D). Hidden until the lessons are ready: the site still opens on the coach's tool.
+### Added
+
+- **Learn:** a lesson with Bob for each of the eight situations. Watch the ball come, and it freezes; pick what you'd do; see how it turns out, and why. Then try another answer, or go on.
+- An opening screen to choose Coach or Learn, and a link for every lesson, such as `#learn/dink`.
+- A list of lessons, with a tick for each one finished. Ticks are kept on the device; nothing is sent anywhere.
+- Three new dinks, for the speed-up and lob lessons.
+
+### Changed
+
+- The site opens on the new screen. Links to situations still open the coach's tool directly.
+- A replay looks the same every time: players used to carry their stride over from what was shown before.
 
 ## v0.1.0 — 2027-01-01
 
