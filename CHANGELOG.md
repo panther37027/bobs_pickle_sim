@@ -5,6 +5,7 @@ Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther3702
 ## Unreleased
 
 - Questions and answers for the eight lessons to come (0.2-A). Nothing on the page uses them yet.
+- The steps of a lesson, and the moment it freezes (0.2-B). Nothing on the page uses these yet either.
 
 ## v0.1.0 — 2027-01-01
 

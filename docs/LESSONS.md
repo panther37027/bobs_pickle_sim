@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2-A, the lesson content, is done: see [What 0.2-A settled](#what-02-a-settled). Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2-A (the lesson content) and 0.2-B (the lesson steps) are done: see [What 0.2-A settled](#what-02-a-settled) and [What 0.2-B settled](#what-02-b-settled). Nothing shows on the page yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -51,6 +51,16 @@ The content is in `src/teach/questions.ts`. `LESSONS` has one lesson for each si
 - **Three new dinks** are only in lessons. The coach's tool doesn't show them.
 - **For 0.2-E:** up to the freeze, show `scene` and not the shots' own notes, which say what you're about to do (“This time you hit it hard”).
 
+### What 0.2-B settled
+
+`LessonRun` in `src/teach/lesson.ts` takes a student through a lesson. It owns the `timeline`, and gives the `step`, the `question`, what Bob `says`, and whether the lesson is `done`.
+
+- **The freeze is 0.35 s before you hit the ball** (for a serve, just before the ball is let go). Players usually shape up 0.9 s before a hit, but stopping before that would be too soon to see a hard shot or a high ball coming.
+- **So in a lesson your swing waits for the freeze**, and so does an opponent getting ready to answer it. For 0.2-E: film a lesson with `new Film(take, cast, run.freeze)`, and keep those films apart from the coach's.
+- **Until they pick, play can't go past the freeze**, by playing or by dragging the time. Playing from there shows it again from the start.
+- **Another answer** can be picked once the last has been explained, and plays on from the freeze.
+- **The tick** needs one answer explained for every question, so two for the speed-up. Any answer counts.
+
 ### Tasks
 
 | ID        | Task                                                                                                                                                                                                                    | Mostly in                                      | Needs      |
@@ -74,11 +84,12 @@ A, B, C and D can be worked on at the same time. D and E both change `main.ts`, 
 | ID       | Checks                                                                                               |
 | -------- | ---------------------------------------------------------------------------------------------------- |
 | `LSN-01` | In every lesson, the ball and all four players are the same for every answer until you hit it (done) |
-| `LSN-02` | The freeze comes before your swing starts                                                            |
-| `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained                 |
+| `LSN-02` | The freeze comes before your swing starts (done)                                                     |
+| `LSN-03` | The steps go in order, and a lesson is ticked only once an answer has been explained (done)          |
 | `LSN-04` | Progress is saved and read back; missing, blocked or broken storage starts fresh                     |
 | `LSN-05` | Every situation has a lesson, and its wording doesn't give the answer away (done)                    |
 | `LSN-06` | What the questions and the lesson-only shots say about the ball is true (done)                       |
+| `LSN-07` | After each lesson comes the next, and Bob gives nothing away before the pick (done)                  |
 | `E2E-10` | A whole lesson, from the list to its tick, and the tick is there after a reload                      |
 | `E2E-11` | No verdict, in words, colour or link, before the pick                                                |
 | `E2E-12` | The opening screen leads to Coach and Learn, and v0.1 links still work                               |

@@ -10,9 +10,9 @@ import { FIRST_TAU, LAST_TAU, type Stroke } from '../render/strokes';
 import { clamp } from '../sim/num';
 import { HOLD, type Take, endOf } from '../sim/situation';
 import { type Vec3, vec } from '../sim/vec';
+import type { Freeze } from './lesson';
+import { FILM_RATE as RATE } from './timeline';
 
-/** Pictures a second; the moments between are blended. */
-const RATE = 60;
 /** The cast gets this long to settle into place before the film starts, seconds. */
 const LEAD_IN = 0.8;
 /** The furthest a body turns from the net to watch the ball, radians: less when about to hit. */
@@ -23,12 +23,25 @@ const SHAPE_UP = 0.9;
 
 const wrap = (a: number) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 
-/** What this player's swing looks like at `t`; null to stand ready. */
-export function strokeAt(take: Take, player: number, t: number): Stroke | null {
+/**
+ * What this player's swing looks like at `t`; null to stand ready. In a lesson, the swing in question
+ * and the ones after it wait for the freeze, or someone getting ready would give the answer away.
+ */
+export function strokeAt(
+  take: Take,
+  player: number,
+  t: number,
+  freeze: Freeze | null = null,
+): Stroke | null {
   const hit = take.hits.find(
     (h) =>
       h.by === player &&
-      t > Math.max(h.t - SHAPE_UP, h.side === 'serve' ? take.dropped : 0) &&
+      t >
+        Math.max(
+          h.t - SHAPE_UP,
+          h.side === 'serve' ? take.dropped : 0,
+          freeze && h.shot >= freeze.shot ? freeze.t + 1e-6 : 0,
+        ) &&
       t < h.t + LAST_TAU,
   );
   if (!hit) return null;
@@ -55,10 +68,12 @@ export interface Cast {
 export class Film {
   private readonly pictures: Float32Array[] = [];
 
-  constructor(take: Take, cast: Cast) {
+  constructor(take: Take, cast: Cast, freeze: Freeze | null = null) {
     const { skeleton } = cast.mesh;
     const work = Object.getPrototypeOf(skeleton).update as Skeleton['update'];
     const size = skeleton.bones.length * 16;
+    // Or the same take would look different each time, and a lesson would jump when it's answered.
+    for (const c of [...cast.players, ...cast.watching.map((w) => w.figure)]) c.rewind();
     const yaw = cast.players.map((_, p) => (endOf(p) > 0 ? 0 : Math.PI));
     const dt = 1 / RATE;
     const count = Math.ceil(take.length * RATE) + 1;
@@ -67,7 +82,7 @@ export class Film {
       const ball = take.ballAt(t);
       cast.players.forEach((c, p) => {
         const feet = take.feetAt(p, t);
-        const stroke = strokeAt(take, p, t);
+        const stroke = strokeAt(take, p, t, freeze);
         // Facing the net, and turned some of the way to the ball.
         const net = endOf(p) > 0 ? 0 : Math.PI;
         const most = stroke ? WATCH_HITTING : WATCH;

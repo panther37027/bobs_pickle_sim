@@ -71,6 +71,28 @@ describe('playing a situation', () => {
     expect(line.advance(1)).toEqual([]); // paused
   });
 
+  it('TIM-05 won’t go past where it’s held, by playing or by hand, until it’s let go', () => {
+    const line = new Timeline(take);
+    line.holdAt = 2;
+    line.toggle();
+    while (line.playing) line.advance(1 / 60);
+    expect([line.t, line.held, line.ended]).toEqual([2, true, false]);
+    line.seek(3);
+    expect(line.t).toBe(2);
+    for (let i = 0; i < 9; i++) line.jump(1);
+    expect(line.t).toBe(2);
+    line.toggle(); // watch it again
+    expect([line.t, line.playing]).toEqual([0, true]);
+    line.seek(2);
+    line.holdAt = null;
+    line.toggle();
+    while (line.playing) line.advance(1 / 60);
+    expect(line.ended).toBe(true);
+    line.holdAt = 2;
+    line.load(take);
+    expect(line.holdAt).toBeNull();
+  });
+
   it('WRD-01 Bob asks the question, speaks on each shot, and ends with the lesson', () => {
     expect(bobSays(s, c, -1, false)).toBe(s.question);
     expect(bobSays(s, c, 1, false)).toBe(c.shots[1]!.note);

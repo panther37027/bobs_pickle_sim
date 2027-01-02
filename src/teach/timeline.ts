@@ -2,6 +2,8 @@
 import { clamp } from '../sim/num';
 import type { Take, TakeEvent } from '../sim/situation';
 
+/** Films have this many pictures a second; the moments between are blended. */
+export const FILM_RATE = 60;
 export const SPEEDS = [0.25, 0.5, 1] as const;
 /** Anything closer than this to a shot counts as being at it, seconds. */
 const NEAR = 0.02;
@@ -12,6 +14,8 @@ export class Timeline {
   speed = 1;
   /** Stop by itself each time the ball is struck. */
   stopAtShots = false;
+  /** Don't go past this moment; null for no limit. */
+  holdAt: number | null = null;
 
   constructor(private take: Take) {}
 
@@ -20,6 +24,7 @@ export class Timeline {
     this.take = take;
     this.t = 0;
     this.playing = false;
+    this.holdAt = null;
   }
 
   get length(): number {
@@ -29,16 +34,25 @@ export class Timeline {
     return this.t >= this.take.length - 1e-6;
   }
 
-  /** Play or pause; from the end, play again. */
+  /** Stopped where it's been told to. */
+  get held(): boolean {
+    return this.holdAt !== null && this.t >= this.holdAt - 1e-6;
+  }
+  /** As far as it can go for now. */
+  private get last(): number {
+    return Math.min(this.holdAt ?? Infinity, this.take.length);
+  }
+
+  /** Play or pause; from the end, or where it's held, play again. */
   toggle(): void {
-    if (!this.playing && this.ended) this.t = 0;
+    if (!this.playing && (this.ended || this.held)) this.t = 0;
     this.playing = !this.playing;
   }
 
   /** Move to a moment, and stay there. */
   seek(t: number): void {
     this.playing = false;
-    this.t = clamp(t, 0, this.take.length);
+    this.t = clamp(t, 0, this.last);
   }
 
   /** To the shot before or after this moment (or the start, or the end). */
@@ -60,7 +74,8 @@ export class Timeline {
   advance(dt: number): readonly TakeEvent[] {
     if (!this.playing) return [];
     const from = this.t;
-    let to = Math.min(from + dt * this.speed, this.take.length);
+    let to = from + dt * this.speed;
+    if (to > this.last - 1e-6) to = this.last; // exactly there
     if (this.stopAtShots) {
       const hit = this.take.hits.find((h) => h.t > from && h.t <= to + 1e-6);
       if (hit) {
@@ -69,7 +84,7 @@ export class Timeline {
       }
     }
     this.t = to;
-    if (this.ended) this.playing = false;
+    if (this.ended || this.held) this.playing = false;
     return this.take.events.filter((e) => e.t > from && e.t <= to);
   }
 }

@@ -297,6 +297,20 @@ export class ModelCharacter implements PlayerView, SquadMember {
     for (const o of this.fig.owned) o.dispose();
   }
 
+  /** Forget what came before, as if just made: the next moves don't depend on the last ones. */
+  rewind(): void {
+    for (const a of this.actions.values()) a.reset();
+    this.lastFeet = null;
+    this.lastT = 0;
+    this.vel.set(0, 0, 0);
+    this.hipYaw = 0;
+    this.stroke = null;
+    this.serve = null;
+    this.pose.set(READY_POSE);
+    this.showing = null;
+    this.easeStart = -Infinity;
+  }
+
   setServe(serve: ServePose | null): void {
     this.serve = serve;
   }
