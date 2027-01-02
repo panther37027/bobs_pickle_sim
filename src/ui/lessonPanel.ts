@@ -82,7 +82,7 @@ export class LessonPanel {
     const after = lessonAfter(run.lesson);
     // Once they've chosen, they can play the shot themselves, where a lesson has that.
     const yours = canPlay(run.lesson);
-    show(this.onward, yours ? 'Play it yourself' : after ? 'Next lesson' : 'All lessons');
+    show(this.onward, yours ? 'Play it' : after ? 'Next lesson' : 'All lessons');
     this.onward.setAttribute(
       'href',
       yours ? playLink(run.lesson) : after ? lessonLink(after) : LEARN_LINK,

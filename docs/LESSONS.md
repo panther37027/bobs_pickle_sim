@@ -128,7 +128,7 @@ Start with the dink alone, and have people try it before doing the third shot an
 
 ### What the dink settled (v0.3.0)
 
-- **Where it is:** `#learn/dink/play`, from “Play it yourself” at the end of the lesson. `Practice` in `src/teach/practice.ts` takes a student through five balls; `PLAYABLE` lists the lessons that have it.
+- **Where it is:** `#learn/dink/play`, from “Play it” at the end of the lesson. `Practice` in `src/teach/practice.ts` takes a student through five balls; `PLAYABLE` lists the lessons that have it.
 - **Hitting:** tap their court to aim (or the arrow keys), then press Dink, Drive or Lob. The ball comes at half speed. It can be hit from its bounce until it arrives, 0.29 s (0.6 s as they see it), and the best moment to press is 0.14 s before it arrives, as in the game. A press before the bounce does nothing.
 - **Timing** is graded by `gradeFor`, and `applyShotError` makes an early or late shot less exact. The ball is always met at the same place, whatever the timing.
 - **A good shot** is a dink that lands in their kitchen and that they can't attack. Timing counts only through where the ball goes.

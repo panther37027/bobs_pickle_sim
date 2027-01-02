@@ -321,7 +321,7 @@ test('E2E-15 from the dink lesson to playing it: aim, hit, a tip, a replay, and 
 }) => {
   test.setTimeout(90_000);
   const errors = await open(page, '#learn/dink');
-  const yours = page.getByRole('link', { name: 'Play it yourself' });
+  const yours = page.getByRole('link', { name: 'Play it' });
   const over = () => page.waitForFunction(() => window.__sim!.state().step === 'over');
   const words = page.locator('#practice .words');
   await toQuestion(page);

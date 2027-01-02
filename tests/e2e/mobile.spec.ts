@@ -180,7 +180,7 @@ test('E2E-26 playing the dink by touch: everything fits, a tap aims, and a shot 
   await page.getByRole('button', { name: /^Cross-court/ }).tap();
   await page.waitForFunction(() => window.__sim!.state().step === 'explained');
   await lessonFits(page);
-  await page.getByRole('link', { name: 'Play it yourself' }).tap();
+  await page.getByRole('link', { name: 'Play it' }).tap();
   await expect(page.locator('#practice')).toBeVisible();
   await lessonFits(page, 'practice');
 
