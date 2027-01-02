@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { HALF_LENGTH, callServe, inKitchen, isIn, netHeightAt } from '../../src/sim/court';
+import {
+  HALF_LENGTH,
+  HALF_WIDTH,
+  callServe,
+  inKitchen,
+  isIn,
+  netHeightAt,
+} from '../../src/sim/court';
 import { ARM, ATTACK_Y } from '../../src/sim/respond';
 import { endOf } from '../../src/sim/situation';
 import {
   BALLS,
-  DEEP_SERVE,
+  DEEP_WITHIN,
   PLAY_LESSONS,
   type Played,
   Practice,
@@ -13,7 +20,13 @@ import {
 } from '../../src/teach/practice';
 import type { Lesson } from '../../src/teach/questions';
 
-const [serving, third, dinking] = PLAY_LESSONS as [Lesson, Lesson, Lesson];
+const [serving, returning, third, dinking, lobbing] = PLAY_LESSONS as [
+  Lesson,
+  Lesson,
+  Lesson,
+  Lesson,
+  Lesson,
+];
 /** The best moment to press, seconds before the ball arrives: see gradeFor. */
 const IDEAL = 0.14;
 const KITCHEN = { x: 0, z: -1.4 };
@@ -58,6 +71,11 @@ const SERVE_AIMS = [
   { x: -1.5, z: -6.4 },
   { x: -1.5, z: -2.5 },
 ];
+const goodIn =
+  (lesson: Lesson) =>
+  (shot: Shot, aim: typeof KITCHEN, before = IDEAL): number =>
+    Array.from({ length: 30 }, (_, i) => play(lesson, shot, aim, before, i * 101).it).filter(isGood)
+      .length;
 /** All sorts of shots, well and badly hit. */
 const many = PLAY_LESSONS.flatMap((lesson) =>
   new Practice(lesson, 1).shots.flatMap((shot) =>
@@ -81,7 +99,13 @@ const shotOf = ({ take, choice }: Played) => ({
 
 describe('playing the shot', () => {
   it('PRC-01 the ball can be hit from its bounce until it arrives, once, and a missed one goes by', () => {
-    expect(PLAY_LESSONS.map((l) => new Practice(l, 1).taught)).toEqual(['serve', 'drop', 'dink']);
+    expect(PLAY_LESSONS.map((l) => new Practice(l, 1).taught)).toEqual([
+      'serve',
+      'return',
+      'drop',
+      'dink',
+      'lob',
+    ]);
     const p = new Practice(dinking, 1);
     expect(p.step).toBe('ready');
     expect(p.hit('dink')).toBe(false);
@@ -120,12 +144,6 @@ describe('playing the shot', () => {
   });
 
   it('PRC-03 a well-timed dink or drop into the kitchen is good, and aiming or timing badly tells', () => {
-    const goodIn =
-      (lesson: Lesson) =>
-      (shot: Shot, aim: typeof KITCHEN, before = IDEAL): number =>
-        Array.from({ length: 30 }, (_, i) => play(lesson, shot, aim, before, i * 101).it).filter(
-          isGood,
-        ).length;
     const good = goodIn(dinking);
     expect(good('dink', KITCHEN)).toBe(30);
     expect(good('dink', { x: -1.9, z: -1.4 })).toBe(30); // as Bob does it
@@ -164,11 +182,9 @@ describe('playing the shot', () => {
       expect(Math.hypot(feet.x - answer.at.x, feet.z - answer.at.z), name).toBeLessThan(ARM);
       // They don't volley from the kitchen.
       if (!flight.lands) expect(inKitchen(feet.x, feet.z), name).toBe(false);
-      // A serve is returned by whoever it's served to, and only once it has bounced.
-      if (p.taught === 'serve') {
-        expect(flight.lands, name).not.toBeNull();
-        expect(answer.by, name).toBe(2);
-      }
+      // A serve and its return both have to bounce, and only who it's served to can return it.
+      if (p.taught === 'serve' || p.taught === 'return') expect(flight.lands, name).not.toBeNull();
+      if (p.taught === 'serve') expect(answer.by, name).toBe(2);
       for (let t = 0; t < take.length; t += 0.02)
         for (const who of [0, 1, 2, 3])
           expect(take.feetAt(who, t).z * endOf(who), name).toBeGreaterThan(0.2);
@@ -209,13 +225,23 @@ describe('playing the shot', () => {
       claim(/^Into the net/, flight.overNet !== null && flight.overNet < 0);
       const call = serve && lands ? callServe('near', 'right', lands.x, lands.z) : null;
       claim(/^Out/, serve ? call !== 'in' : !isIn(lands?.x ?? 0, lands?.z ?? 0));
-      claim(/past the baseline/, call === 'long');
-      claim(/past the sideline/, call === 'wide');
+      const long = Math.abs(lands?.z ?? 0) > HALF_LENGTH;
+      claim(/past the baseline/, long);
+      claim(/past the sideline/, !long && Math.abs(lands?.x ?? 0) > HALF_WIDTH);
       claim(/beyond the kitchen line/, call === 'short');
       claim(/in the box diagonally/, call === 'wrongSide');
       const short = HALF_LENGTH - Math.abs(lands?.z ?? 0);
-      claim(/^Good serve/, call === 'in' && short <= DEEP_SERVE);
-      claim(/^It’s in/, call === 'in' && short > DEEP_SERVE);
+      const fair = serve ? call === 'in' : lands !== null && isIn(lands.x, lands.z);
+      const deep = fair && short <= DEEP_WITHIN;
+      claim(/^Good serve/, deep && serve);
+      claim(/^Good (return|lob)/, deep && it.shot === p.taught && !it.attacked);
+      claim(/^It’s in/, fair && !deep);
+      claim(/^It’s deep/, deep);
+      const youAt = answer && take.feetAt(0, answer.t).z;
+      claim(/time to get to the kitchen line/, youAt !== undefined && youAt < 2.8);
+      claim(/still on your way in/, youAt !== undefined && youAt > 2.7);
+      claim(/couldn’t get to it/, answer === undefined);
+      claim(/run back for it/, receiver !== undefined && receiver > 4.4);
       const feet = /landed (\d+) ft/.exec(says);
       if (feet) expect(Math.abs(short / 0.3048 - Number(feet[1])), at).toBeLessThan(1);
       claim(/right by the baseline/, short < 0.16);
@@ -234,7 +260,7 @@ describe('playing the shot', () => {
       claim(/got it back/, answer !== undefined && !it.attacked);
       claim(/still deep in your court/, answer !== undefined && take.feetAt(0, answer.t).z > 5);
       claim(/got past them/, choice.ending === 'winner' && answer === undefined);
-      claim(/Practise the/, says.includes(`Practise the ${p.taught}.`) || it.shot === 'lob');
+      claim(/Practise the/, says.includes(`Practise the ${p.taught}.`));
       claim(/practise the/, says.includes(`practise the ${p.taught}.`));
       claim(/pressed early/, it.grade === 'early');
       claim(/pressed late/, it.grade === 'late');
@@ -245,7 +271,7 @@ describe('playing the shot', () => {
       expect(p.results[0], at).toBe(says.startsWith('Good '));
     }
     // Every one of those has come up, bar the rarest.
-    expect(said.size).toBeGreaterThanOrEqual(20);
+    expect(said.size).toBeGreaterThanOrEqual(26);
   });
 
   it('PRC-06 five balls make a round, with a score; then it starts again', () => {
@@ -313,10 +339,7 @@ describe('playing the shot', () => {
       p.aimAt(at);
       expect(callServe('near', 'right', p.aim.x, p.aim.z)).toBe('in');
     }
-    const good = (shot: Shot, aim: typeof DEEP, before = IDEAL): number =>
-      Array.from({ length: 30 }, (_, i) => play(serving, shot, aim, before, i * 101).it).filter(
-        isGood,
-      ).length;
+    const good = goodIn(serving);
     for (const shot of ['serve', 'high serve'] as const) {
       expect(good(shot, DEEP), shot).toBeGreaterThanOrEqual(28);
       expect(good(shot, { x: -1.5, z: -4.4 }), shot).toBeLessThan(5); // in, but not deep
@@ -326,5 +349,26 @@ describe('playing the shot', () => {
         expect(good(shot, DEEP, badly), shot).toBeGreaterThan(9); // but not hopeless
       }
     }
+  });
+
+  it('PRC-09 a return or a lob is good if it lands deep, and a short lob gets hit down', () => {
+    for (const [lesson, shot] of [
+      [returning, 'return'],
+      [lobbing, 'lob'],
+    ] as const) {
+      const good = goodIn(lesson);
+      const deep = { x: 0.5, z: -5.9 };
+      const p = new Practice(lesson, 1);
+      const { to } = p.bob.choice.shots[p.bob.choice.key]!;
+      expect(good(shot, to), `${shot}, as Bob does it`).toBeGreaterThanOrEqual(27);
+      expect(good(shot, deep), shot).toBeGreaterThanOrEqual(27);
+      expect(good(shot, p.aim), `${shot}, without aiming`).toBe(0);
+      expect(good('drive', deep), shot).toBe(0);
+      for (const badly of [0.05, 0.25]) {
+        expect(good(shot, deep, badly), shot).toBeLessThan(good(shot, deep));
+        expect(good(shot, deep, badly), shot).toBeGreaterThan(9); // but not hopeless
+      }
+    }
+    expect(play(lobbing, 'lob', { x: 1.2, z: -3.8 }).it.attacked).toBe(true);
   });
 });

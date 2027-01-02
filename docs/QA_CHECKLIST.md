@@ -43,6 +43,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `PRC-06` Five balls make a round, with a score; then it starts again
 - `PRC-07` A serve is hit as the ball falls from the hand, which is slowed down however slow the page is
 - `PRC-08` A serve is aimed in its box, and is good if it lands deep
+- `PRC-09` A return or a lob is good if it lands deep, and a short lob gets hit down
 
 ### Progress through the lessons — `tests/unit/progress.test.ts`
 
@@ -98,6 +99,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-15` From the dink lesson to playing it: aim, hit, a tip, a replay, and the next ball
 - `E2E-16` The third shot can be played too, with its own shots
 - `E2E-17` The serve can be played: seen from the side as the ball drops, and aimed in its box
+- `E2E-18` The return and the lob can be played, aimed deep from over the net
 - `E2E-20` Plays by touch, with everything on the screen and big enough to tap
 - `E2E-21` The View panel opens and closes, and changes the view
 - `E2E-22` Held upright, it all still fits
@@ -106,6 +108,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-25` What can go wrong fits by touch, and the court doesn’t move when it’s offered
 - `E2E-26` Playing the dink by touch: everything fits, a tap aims, and a shot is hit as the finger lands
 - `E2E-27` A whole round fits by touch, with its score and every way on
+- `E2E-28` Playing the return and the lob fits by touch, and a tap aims deep
 
 ## Kept from the game
 

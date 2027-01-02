@@ -45,19 +45,30 @@ const LAST_MOMENT = 0.03;
 const MARGIN = 0.3;
 const NEAREST = 0.6;
 
-/** A serve this near the baseline is deep: the back third of the service court, m. */
-export const DEEP_SERVE = (HALF_LENGTH - COURT.kitchenDepth) / 3;
+/** A ball landing this near the baseline is deep: the back third of the service court, m. */
+export const DEEP_WITHIN = (HALF_LENGTH - COURT.kitchenDepth) / 3;
 
-export type Shot = 'dink' | 'drop' | 'drive' | 'lob' | 'serve' | 'high serve';
-type Taught = 'dink' | 'drop' | 'serve';
+export type Shot = 'dink' | 'drop' | 'drive' | 'lob' | 'serve' | 'high serve' | 'return';
+type Taught = 'dink' | 'drop' | 'serve' | 'return' | 'lob';
 
-/** The lessons that can be played so far, and the shot each one is for. */
-const PLAYABLE: Readonly<Record<string, Taught>> = {
-  serve: 'serve',
-  'third-shot': 'drop',
-  dink: 'dink',
+interface Plan {
+  /** The shot the lesson is for. */
+  taught: Taught;
+  /** What they can hit, in the order to show them. */
+  shots: readonly Shot[];
+  /** Where the aim begins. For a deep shot it's the middle: finding the depth is up to them. */
+  aim: Spot;
+}
+const MIDDLE: Spot = { x: 0, z: -4.2 };
+const KITCHEN: Spot = { x: 0, z: -1.4 };
+/** The lessons that can be played so far. Where a serve or return lands is up to the aim. */
+const PLAYABLE: Readonly<Record<string, Plan>> = {
+  serve: { taught: 'serve', shots: ['serve', 'high serve'], aim: { x: -1.5, z: -4.4 } },
+  return: { taught: 'return', shots: ['return', 'drive'], aim: MIDDLE },
+  'third-shot': { taught: 'drop', shots: ['drop', 'drive', 'lob'], aim: KITCHEN },
+  dink: { taught: 'dink', shots: ['dink', 'drive', 'lob'], aim: KITCHEN },
+  lob: { taught: 'lob', shots: ['lob', 'dink', 'drive'], aim: MIDDLE },
 };
-/** Where a serve lands is up to the aim, so there are only two ways to hit it. */
 const TYPES: Readonly<Record<Shot, ShotType>> = {
   dink: 'dink',
   drop: 'drop',
@@ -65,13 +76,14 @@ const TYPES: Readonly<Record<Shot, ShotType>> = {
   lob: 'lob',
   serve: 'serveDeep',
   'high serve': 'serveLob',
+  return: 'drop',
 };
 export const canPlay = (lesson: Lesson): boolean => lesson.situation.id in PLAYABLE;
 export const PLAY_LESSONS: readonly Lesson[] = LESSONS.filter(canPlay);
 
 /**
- * Before the ball; on its way, too soon to hit; bounced (or let go, to serve), and there to be hit; hit or missed, and
- * playing out; and over, with Bob's tip.
+ * Before the ball; on its way, too soon to hit; bounced (or let go, to serve), and there to be hit;
+ * hit or missed, and playing out; and over, with Bob's tip.
  */
 export type PracticeStep = 'ready' | 'coming' | 'now' | 'away' | 'over';
 
@@ -112,11 +124,14 @@ export class Practice {
     private seed: number,
   ) {
     const s = lesson.situation;
-    this.taught = PLAYABLE[s.id]!;
-    this.shots = this.serving ? ['serve', 'high serve'] : [this.taught, 'drive', 'lob'];
-    // A serve starts in the middle of the box: finding the depth is up to them.
-    this.aim = this.serving ? { x: -1.5, z: -4.4 } : { x: 0, z: -1.4 };
-    const choice = lesson.questions[0]!.answers.find((a) => a.choice.verdict === 'best')!.choice;
+    const plan = PLAYABLE[s.id]!;
+    this.taught = plan.taught;
+    this.shots = plan.shots;
+    this.aim = plan.aim;
+    const ways = lesson.questions[0]!.answers.map((a) => a.choice).filter(
+      (c) => c.shots[c.key]!.type === TYPES[plan.taught],
+    );
+    const choice = ways.find((c) => c.verdict === 'best') ?? ways[0]!;
     const take = playOut(s.start, choice);
     this.bob = { choice, take };
     this.hitAt = take.hits[choice.key]!.t;
@@ -223,6 +238,8 @@ export class Practice {
       label: `Your ${shot}`,
       to: this.aim,
       meet: bobs.meet,
+      // The one being taught flies as Bob's does.
+      ...(shot === this.taught && bobs.profile && { profile: bobs.profile }),
       timed: { grade, seed: this.seed++ },
       note: TIMING[grade],
     };
@@ -320,14 +337,18 @@ const isOut = ({ choice }: Played): boolean => choice.ending === 'net' || choice
 /** How far short of their baseline it lands, m. */
 const shortBy = ({ lands }: Played): number => HALF_LENGTH - Math.abs(lands?.z ?? 0);
 /**
- * A good dink or drop lands in their kitchen, and they can't attack it. A good serve is in, and deep,
- * low or high.
+ * A good dink or drop lands in their kitchen, and they can't attack it. A good serve, return or lob
+ * is in, and deep; a serve can be low or high.
  */
 export const isGood = (p: Played): boolean => {
-  if (isOut(p)) return false;
-  if (p.taught === 'serve') return shortBy(p) <= DEEP_SERVE;
-  return p.shot === p.taught && !p.attacked && landsInKitchen(p);
+  if (isOut(p) || p.attacked) return false;
+  if (p.taught !== 'serve' && p.shot !== p.taught) return false;
+  return p.taught === 'dink' || p.taught === 'drop' ? landsInKitchen(p) : isDeep(p);
 };
+const isDeep = (p: Played): boolean => shortBy(p) <= DEEP_WITHIN;
+/** They aimed deep enough, so if it came up short it was the timing. */
+const aimedDeep = ({ aimed }: Played): boolean =>
+  HALF_LENGTH - Math.abs(aimed.z) < DEEP_WITHIN - 0.3;
 
 const verdictOn = (p: Played): Choice['verdict'] => {
   if (isGood(p)) return 'best';
@@ -335,8 +356,19 @@ const verdictOn = (p: Played): Choice['verdict'] => {
 };
 
 const FOOT = 0.3048;
+/** How near the baseline it landed. Rounded so that only a deep one is ever within 5 ft. */
+const howDeep = (p: Played): string => {
+  const feet = Math[isDeep(p) ? 'round' : 'ceil'](shortBy(p) / FOOT);
+  return feet ? `${feet} ft from the baseline` : 'right by the baseline';
+};
+/** How far back they were to hit it, m from the net; null if nobody did. */
+const answeredFrom = ({ take, choice }: Played): number | null => {
+  const answer = take.hits[choice.key + 1];
+  return answer ? Math.abs(take.feetAt(answer.by, answer.t).z) : null;
+};
+
 function serveTip(p: Played): string {
-  const { grade, aimed, take, choice, lands } = p;
+  const { grade, take, choice, lands } = p;
   const timing =
     grade === 'early'
       ? 'You pressed early: let the ball fall a little first.'
@@ -358,23 +390,78 @@ function serveTip(p: Played): string {
     }[callServe('near', courtHalfAt('near', at.x), lands!.x, lands!.z)];
     return `Out. ${what} ${timing ?? aim}`;
   }
-  // Rounded so that only a good one is ever said to be within 5 ft.
-  const feet = Math[isGood(p) ? 'round' : 'ceil'](shortBy(p) / FOOT);
-  const where = feet ? `${feet} ft from the baseline` : 'right by the baseline';
-  const answer = take.hits[1];
-  const inside = answer && Math.abs(take.feetAt(answer.by, answer.t).z) < HALF_LENGTH;
+  const from = answeredFrom(p);
   if (isGood(p)) {
+    const then =
+      from === null
+        ? ', and they couldn’t get to it'
+        : from < HALF_LENGTH
+          ? ''
+          : ', so they had to hit it from behind the baseline';
+    return `Good serve: it landed ${howDeep(p)}${then}.${timing ? ` ${timing}` : ''}`;
+  }
+  return tooShort(p, timing);
+}
+
+/** A serve or return that's in, but not deep. */
+function tooShort(p: Played, timing: string | null): string {
+  const from = answeredFrom(p);
+  const then =
+    from !== null && from < HALF_LENGTH ? ', so they could hit it from inside the court' : '';
+  const tip = (aimedDeep(p) && timing) || 'Aim deeper, to keep them back.';
+  return `It’s in, but it landed ${howDeep(p)}${then}. ${tip}`;
+}
+
+/** You're up at the kitchen line from about here, m from the net. */
+const UP = 2.75;
+function returnTip(p: Played, timing: string | null): string {
+  const { shot, take, choice } = p;
+  const answer = take.hits[choice.key + 1];
+  if (isGood(p)) {
+    const up = answer && take.feetAt(0, answer.t).z < UP;
     const then = !answer
       ? ', and they couldn’t get to it'
-      : inside
-        ? ''
-        : ', so they had to hit it from behind the baseline';
-    return `Good serve: it landed ${where}${then}.${timing ? ` ${timing}` : ''}`;
+      : up
+        ? ', and you had time to get to the kitchen line'
+        : answeredFrom(p)! < HALF_LENGTH
+          ? ''
+          : ', so they had to hit it from behind the baseline';
+    return `Good return: it landed ${howDeep(p)}${then}.${timing ? ` ${timing}` : ''}`;
   }
-  const then = inside ? ', so they could hit it from inside the court' : '';
-  // They aimed deep enough: it was the timing, if anything.
-  const tip = HALF_LENGTH - Math.abs(aimed.z) < DEEP_SERVE - 0.3 ? timing : null;
-  return `It’s in, but it landed ${where}${then}. ${tip ?? 'Aim deeper, to keep them back.'}`;
+  if (shot === 'drive' && isDeep(p)) {
+    const then = !answer
+      ? 'and they couldn’t get to it this time'
+      : take.feetAt(0, answer.t).z < UP
+        ? 'and it came off this time'
+        : 'but you were still on your way in when they hit it';
+    return `It’s deep, ${then}. Practise the return.`;
+  }
+  return tooShort(p, timing);
+}
+
+/** They were up at the net: any further back than this, and they've had to run, m from it. */
+const RAN = 4.5;
+function lobTip(p: Played, timing: string | null): string {
+  const { shot, choice, attacked } = p;
+  const from = answeredFrom(p);
+  if (shot === 'dink')
+    return attacked
+      ? 'It was high enough for them to hit down. Practise the lob.'
+      : 'A dink is the steady choice here, and they couldn’t hit it down. But now, practise the lob.';
+  if (shot === 'drive')
+    return attacked
+      ? 'They met it above the net and hit it down. Practise the lob.'
+      : `${choice.ending === 'winner' ? 'It got past them this time' : 'They got it back'}. Practise the lob.`;
+  const tip = (aimedDeep(p) && timing) || 'Aim deeper.';
+  if (attacked) return `They could get to it, and hit it down. ${tip}`;
+  if (!isDeep(p)) return `They couldn’t hit it down, but it landed ${howDeep(p)}. ${tip}`;
+  const then =
+    from === null
+      ? ', and they couldn’t get to it'
+      : from > RAN
+        ? ', and they had to run back for it'
+        : '';
+  return `Good lob: it landed ${howDeep(p)}${then}.${timing ? ` ${timing}` : ''}`;
 }
 
 /** One thing to take away, true of this very shot. */
@@ -386,6 +473,16 @@ export function tipFor(p: Played): string {
     grade === 'early'
       ? 'You pressed early: wait a little longer after the bounce.'
       : 'You pressed late: go a little sooner after the bounce.';
+  if (taught === 'return' || taught === 'lob') {
+    const why = off ? timing : null;
+    if (choice.ending === 'net')
+      return `Into the net. ${why ?? (shot === taught ? 'Aim a little deeper.' : `Practise the ${taught}.`)}`;
+    if (choice.ending === 'out')
+      return shortBy(p) < 0
+        ? `Out. It went past the baseline. ${why ?? 'Aim a little shorter.'}`
+        : `Out. It went past the sideline. ${why ?? 'Aim further inside it.'}`;
+    return taught === 'return' ? returnTip(p, why) : lobTip(p, why);
+  }
   if (isGood(p)) {
     const flight = take.flights[1]!;
     const over = flight.overNet! < 0.04 ? 'just' : overNet(flight)!.replace(' over', '');

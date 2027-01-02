@@ -67,18 +67,25 @@ export function respond(start: Situation['start'], choice: Choice): Answered {
     (serving ? callServe(sideOf(at.z), box, lands.x, lands.z) === 'in' : isIn(lands.x, lands.z));
   // A ball that's going out is left alone.
   if (!good) return { take, choice: { ...choice, ending: 'out' }, attacked: false, lands };
-  const options = serving ? returnsOf(start, take, shot) : optionsFor(take, shot, lands);
+  // A serve has to bounce before it's hit, and so does its return.
+  const returning = choice.shots[shot - 1]?.type.startsWith('serve') ?? false;
+  const early = serving || returning;
+  const options = serving
+    ? returnsOf(start, take, shot)
+    : returning
+      ? thirdsOf(take, shot, lands)
+      : optionsFor(take, shot, lands);
   for (const option of options) {
     const attack = option.how === 'attack';
-    // Back to where they'd got to, which isn't always where they began.
-    // After a return, they come in behind it.
-    const home = serving
+    // From the back, they come in behind it. Otherwise it's back to where they'd got to, which isn't
+    // always where they began.
+    const home = early
       ? { x: start[option.by]!.x, z: -endOf(choice.shots[shot]!.by) * 3.4 }
       : (choice.moves?.filter((m) => m.by === option.by).at(-1)?.to ?? start[option.by]!);
     const answered: Choice = {
       ...choice,
       ending: attack ? 'winner' : 'rally',
-      shots: [...choice.shots, serving ? returnTo(option) : answerTo(option)],
+      shots: [...choice.shots, early ? fromTheBack(option, serving) : answerTo(option)],
       moves: [...(choice.moves ?? []), { by: option.by, to: home, after: shot + 1, wait: 0.5 }],
     };
     const played = playOut(start, answered);
@@ -97,23 +104,51 @@ function returnsOf(start: Situation['start'], take: Take, shot: number): Option[
   const side = sideOf(way);
   const box = courtHalfSign(side, courtHalfAt(sideOf(from.z), from.x));
   const by = (way > 0 ? [0, 1] : [2, 3]).find((p) => Math.sign(start[p]!.x) === box)!;
-  const bounced = take.events.find((e) => e.type === 'bounce')!.t;
-  return AFTER_SERVE.filter((wait) => bounced + wait < take.flights[shot]!.to - 0.02)
-    .map((wait): Option => ({
-      by,
-      meet: { bounce: wait },
-      at: take.ballAt(bounced + wait),
-      how: 'return',
-    }))
-    .filter(({ at }) => at.y > 0.3 && at.y < 1.6);
+  return bouncesOf(take, shot, [by]);
 }
-function returnTo({ by, meet, at }: Option): PlannedShot {
+/** The third shot: either of them can take it, whoever's nearer first. */
+function thirdsOf(take: Take, shot: number, lands: Vec3): Option[] {
+  const { by: hitter, t } = take.hits[shot]!;
+  const far = (p: number) => {
+    const feet = take.feetAt(p, t);
+    return Math.hypot(feet.x - lands.x, feet.z - lands.z);
+  };
+  const players = endOf(hitter) > 0 ? [2, 3] : [0, 1];
+  return bouncesOf(
+    take,
+    shot,
+    players.sort((a, b) => far(a) - far(b)),
+  );
+}
+function bouncesOf(take: Take, shot: number, players: readonly number[]): Option[] {
+  const { from, to } = take.flights[shot]!;
+  const bounced = take.events.find((e) => e.type === 'bounce' && e.t > from)!.t;
+  return (
+    AFTER_SERVE.filter((wait) => bounced + wait < to - 0.02)
+      .map((wait) => ({ meet: { bounce: wait }, at: take.ballAt(bounced + wait) }))
+      // Not one that's come back off the net.
+      .filter(({ at }) => at.y > 0.3 && at.y < 1.6 && at.z * endOf(players[0]!) > 0.5)
+      .flatMap((way) => players.map((by): Option => ({ ...way, by, how: 'return' })))
+  );
+}
+/** A return of serve, or the third shot. */
+function fromTheBack({ by, meet, at }: Option, isReturn: boolean): PlannedShot {
   const s = -endOf(by);
   const back = Math.abs(at.z) > PUSHED_BACK;
+  // By the third shot you're at the net, or on your way.
+  if (!isReturn && back)
+    return {
+      by,
+      type: 'drop',
+      label: 'Their third shot',
+      to: { x: 0.9 * s, z: 1.25 * s },
+      meet,
+      note: 'They have to hit it from the back of the court.',
+    };
   return {
     by,
     type: back ? 'drop' : 'drive',
-    label: 'Their return',
+    label: isReturn ? 'Their return' : 'Their third shot',
     to: back ? { x: 0.9 * s, z: 4.9 * s } : { x: 1.2 * s, z: 6 * s },
     meet,
     profile: back

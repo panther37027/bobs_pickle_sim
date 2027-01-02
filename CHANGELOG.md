@@ -2,6 +2,13 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## v0.4.0 — 2027-01-02
+
+### Added
+
+- **Play the return yourself**, at the end of its lesson or at `#learn/return/play`. A good one lands within 5 ft of their baseline. The servers have to let it bounce, and hit their third shot from wherever it takes them.
+- **Play the lob yourself**, or at `#learn/lob/play`. A good one goes over them and lands just as deep. A short one gets hit down.
+
 ## v0.3.2 — 2027-01-02
 
 ### Added

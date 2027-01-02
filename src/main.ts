@@ -180,11 +180,14 @@ function hitBall(shot: Shot): void {
   if (practice?.hit(shot)) stageBall(practice);
 }
 /**
- * From deep in the court, their kitchen's too thin a strip to aim at from behind you. So it's seen
- * from over the net between balls, which also shows where the last one went.
+ * From behind you, what's far off is too thin a strip to aim at: their kitchen, from deep in the
+ * court, or their baseline, for a lob. So it's seen from over the net between balls, which also
+ * shows where the last one went.
  */
 const viewFor = (p: Practice): ViewId =>
-  p.takeFrom.z > DEEP && !p.timeline.playing && (p.step === 'ready' || p.step === 'over')
+  (p.takeFrom.z > DEEP || p.taught === 'lob') &&
+  !p.timeline.playing &&
+  (p.step === 'ready' || p.step === 'over')
     ? 'aim'
     : p.serving
       ? 'serve'

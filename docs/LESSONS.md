@@ -2,7 +2,7 @@
 
 Students learn on their own, with Bob. Each of the eight situations becomes a lesson of about three minutes. The coach's tool (v0.1) stays as it is.
 
-**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. All three shots of 0.3 can be played: the serve, the third shot and the dink. Next is having people try them, and 0.4. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
+**Status (2027-01-01):** 0.2 is done, and a coach has read Bob's advice and changed nothing. Five can be played: the serve, the return, the third shot, the dink and the lob. Next in 0.4 are the three hit out of the air, then the quiz. Nobody has tried them yet. Read [`PLAN.md`](PLAN.md) first for how situations, takes and films work.
 
 ## A lesson
 
@@ -171,9 +171,18 @@ Start with the dink alone, and have people try it before doing the third shot an
 
 ## 0.4 Finish
 
-- Play and review for the return, the reset, the speed-up, the lob and the smash.
+- Play and review for the reset, the speed-up and the smash. These are hit out of the air, so there's no bounce to time them by: `Practice.opens` needs another moment. The speed-up is two balls, one to attack and one to dink.
 - A mixed quiz across all the situations.
 - Tuning, and a check on real phones and tablets.
+
+### What the return and the lob settled (v0.4.0)
+
+- **They came first** because they're hit after a bounce, like the dink.
+- **Each lesson's plan** is in `PLAYABLE`: the shot it teaches, what else can be hit, and where the aim begins. The taught shot flies as Bob's does (his `profile`).
+- **Good is deep**, within 5 ft of the baseline, as for the serve. The aim begins in the middle of their court, so finding the depth is up to them.
+- **The return** has only Return and Drive. It has to bounce before the servers hit it (`thirdsOf` in `respond.ts`), and they hit from the back if it's deep or drive if it's short.
+- **The lob** is taught even though the lesson says a dink is the steadier choice, and a dink's tip says so.
+- **Both are aimed from over the net:** from behind you, their baseline is too thin a strip to tap.
 
 ## Still to decide (Dan)
 
