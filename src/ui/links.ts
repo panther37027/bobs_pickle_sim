@@ -24,12 +24,11 @@ const coachAt = (s: Situation, choiceId?: string): Place => ({
   choice: s.choices.find((c) => c.id === choiceId) ?? s.choices[0]!,
 });
 
-/** `lessonsOpen`: until there are lessons to take, every link goes to the coach's tool. */
-export function placeOf(hash: string, lessonsOpen: boolean): Place {
+export function placeOf(hash: string): Place {
   const [first = '', second] = hash.replace(/^#\/?/, '').split('/');
   const situation = findSituation(first);
   if (situation) return coachAt(situation, second);
-  if (!lessonsOpen || `#${first}` === COACH_LINK) return coachAt(SITUATIONS[0]!);
+  if (`#${first}` === COACH_LINK) return coachAt(SITUATIONS[0]!);
   if (`#${first}` === LEARN_LINK)
     return { at: 'learn', lesson: LESSONS.find((l) => l.situation.id === second) ?? null };
   return { at: 'home' };

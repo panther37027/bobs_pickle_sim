@@ -1,7 +1,7 @@
 /** On phones and tablets: see the projects in playwright.config.ts. */
 import { type Page, expect, test } from '@playwright/test';
 
-const open = async (page: Page, link = '') => {
+const open = async (page: Page, link = '#coach') => {
   page.on('pageerror', (err) => {
     throw err;
   });
@@ -71,8 +71,7 @@ test('E2E-22 held upright, it all still fits', async ({ page }) => {
 test('E2E-24 the opening screen and the way back to it fit, and work by touch', async ({
   page,
 }) => {
-  await page.addInitScript(() => (window.__lessonsOpen = true));
-  await open(page);
+  await open(page, '');
   const size = page.viewportSize()!;
   for (const [width, height] of [
     [size.width, size.height],
@@ -99,4 +98,53 @@ test('E2E-24 the opening screen and the way back to it fit, and work by touch', 
   expect(spills).toBe(false);
   await page.getByRole('link', { name: 'Coach or Learn' }).tap();
   await expect(page.getByRole('link', { name: /^Learn/ })).toBeVisible();
+});
+
+test('E2E-23 a lesson by touch, with everything on the screen and big enough to tap', async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await open(page, '#learn/smash'); // the most answers, and the longest
+  const size = page.viewportSize()!;
+  const fit = async () => {
+    for (const [width, height] of [
+      [size.height, size.width],
+      [size.width, size.height],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      const wrong = await page.evaluate(() => {
+        const out: string[] = [];
+        const card = document.querySelector('#lesson')!.getBoundingClientRect();
+        for (const el of document.querySelectorAll('#lesson, #lesson *, #lesson-title')) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const name = el.id || el.textContent;
+          if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1)
+            out.push(`${name} is outside`);
+          if (el.matches('button, a') && (r.height < 39 || r.width < 39))
+            out.push(`${name} is small`);
+          if (el.matches('button, a') && el.scrollWidth > el.clientWidth + 1)
+            out.push(`${name} is cut off`);
+        }
+        if (card.height > innerHeight * 0.52) out.push(`the card is ${card.height} high`);
+        const title = document.querySelector('#lesson-title')!.getBoundingClientRect();
+        if (title.bottom > card.top) out.push('the title is under the card');
+        const ways = document.querySelector('.ways')!.getBoundingClientRect();
+        const label = document.querySelector('#lesson .shot')!.getBoundingClientRect();
+        if (ways.top < label.bottom && ways.bottom > label.top && ways.left < label.right)
+          out.push('the buttons cover the label');
+        return out;
+      });
+      expect(wrong, `${width} by ${height}`).toEqual([]);
+    }
+  };
+  await fit();
+  await button(page, '▶ Start').tap();
+  await page.waitForFunction(() => window.__sim!.state().step === 'frozen');
+  await fit();
+  await page.getByRole('button', { name: /^Sharp angle/ }).tap();
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await fit();
+  await page.getByRole('link', { name: 'All lessons' }).tap();
+  await expect(page.locator('.count')).toHaveText('1 of 8 done');
 });

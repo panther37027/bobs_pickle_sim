@@ -20,7 +20,7 @@ The plan, and what each task involves: [`LESSONS.md`](LESSONS.md).
 - [x] 0.2-B Lesson steps, and the moment to freeze
 - [x] 0.2-C Progress saved on the device
 - [x] 0.2-D Coach or Learn, and links
-- [ ] 0.2-E Lesson screens
+- [x] 0.2-E Lesson screens
 
 ### v0.3 — Play
 

@@ -40,7 +40,7 @@ export class Progress {
 
   /** Tick off a lesson, and save it. */
   finish(id: string): void {
-    if (!isLesson(id)) return;
+    if (!isLesson(id) || this.done.has(id)) return;
     this.read(); // another tab may have finished some since
     this.done.add(id);
     try {

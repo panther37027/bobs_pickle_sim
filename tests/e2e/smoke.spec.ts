@@ -1,7 +1,7 @@
 import { type Page, expect, test } from '@playwright/test';
 
 /** Opens a situation and waits for the first picture. Fails on any error the page reports. */
-async function open(page: Page, link = '') {
+async function open(page: Page, link = '#coach') {
   const errors: string[] = [];
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   page.on('pageerror', (e) => errors.push(e.message));
@@ -13,7 +13,9 @@ async function open(page: Page, link = '') {
 const state = (page: Page) => page.evaluate(() => window.__sim!.state());
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
-test('E2E-01 opens on the first situation, with its players and no errors', async ({ page }) => {
+test('E2E-01 Coach opens on the first situation, with its players and no errors', async ({
+  page,
+}) => {
   const errors = await open(page);
   expect(await state(page)).toMatchObject({
     situation: 'serve',
@@ -23,7 +25,7 @@ test('E2E-01 opens on the first situation, with its players and no errors', asyn
     venue: 'gym',
   });
   expect(await page.evaluate(() => window.__sim!.people())).toBe(true);
-  await expect(page.locator('.words')).toHaveText('Where should your serve land?');
+  await expect(page.locator('#bob .words')).toHaveText('Where should your serve land?');
   await expect(page.locator('#loading')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -35,12 +37,12 @@ test('E2E-02 plays to the end, with Bob’s lesson there; paused, it stops drawi
   await open(page, '#speed-up/below');
   await button(page, 'Play').click();
   await page.waitForFunction(() => window.__sim!.state().shot === 1);
-  await expect(page.locator('.shot')).toHaveText('Speed-up');
-  await expect(page.locator('.facts')).toContainText('Into the net');
+  await expect(page.locator('#bob .shot')).toHaveText('Speed-up');
+  await expect(page.locator('#bob .facts')).toContainText('Into the net');
   await page.waitForFunction(() => !window.__sim!.state().playing);
   const { t, length } = await state(page);
   expect(t).toBeCloseTo(length, 5);
-  await expect(page.locator('.words')).toContainText('Dink this one');
+  await expect(page.locator('#bob .words')).toContainText('Dink this one');
   await expect(button(page, 'Play again')).toBeVisible();
   const frames = await page.evaluate(() => window.__sim!.frames());
   await page.waitForTimeout(500); // nothing should happen in it
@@ -53,7 +55,7 @@ test('E2E-03 steps from shot to shot, and back to just where it was', async ({ p
   await button(page, 'Next shot').click();
   await button(page, 'Next shot').click();
   expect(await state(page)).toMatchObject({ shot: 1, playing: false });
-  await expect(page.locator('.shot')).toHaveText('Third-shot drop');
+  await expect(page.locator('#bob .shot')).toHaveText('Third-shot drop');
   const there = await ball();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Period');
@@ -151,21 +153,17 @@ test('E2E-08 Credits name everyone, and the version', async ({ page }) => {
 
 test('E2E-09 still opens, without players, if the models can’t be loaded', async ({ page }) => {
   await page.route('**/*.glb', (r) => r.abort());
-  await page.goto('./');
+  await page.goto('./#coach');
   await page.waitForFunction(() => window.__sim?.ready());
   expect(await page.evaluate(() => window.__sim!.people())).toBe(false);
   await button(page, 'Next shot').click();
   expect((await state(page)).shot).toBe(0);
 });
 
-/** As it'll be once lessons are ready. */
-const withLessons = (page: Page) => page.addInitScript(() => (window.__lessonsOpen = true));
-
 test('E2E-12 the opening screen leads to Coach and Learn and back, and v0.1 links still work', async ({
   page,
 }) => {
-  await withLessons(page);
-  const errors = await open(page);
+  const errors = await open(page, '');
   const heading = page.getByRole('heading', { level: 1 });
   const go = (name: string | RegExp) => page.getByRole('link', { name }).click();
   await expect(heading).toHaveText('Bob’s Pickle Sim');
@@ -185,12 +183,12 @@ test('E2E-12 the opening screen leads to Coach and Learn and back, and v0.1 link
   await go(/^Learn/);
   await expect(page.getByRole('navigation', { name: 'Lessons' }).getByRole('link')).toHaveCount(8);
   await go(/The dink/);
-  await expect(heading).toHaveText('The dink');
+  await expect(heading).toHaveText('5. The dink');
   expect(new URL(page.url()).hash).toBe('#learn/dink');
   await go(/Lessons/);
   await expect(heading).toHaveText('Lessons with Bob');
   await page.goBack();
-  await expect(heading).toHaveText('The dink');
+  await expect(heading).toHaveText('5. The dink');
 
   // A link from v0.1 skips all that.
   await page.evaluate(() => (location.hash = '#third-shot/drive'));
@@ -200,9 +198,81 @@ test('E2E-12 the opening screen leads to Coach and Learn and back, and v0.1 link
   expect(errors).toEqual([]);
 });
 
-test('E2E-13 until lessons are ready, nothing leads to them', async ({ page }) => {
-  await open(page, '#learn/dink');
-  expect(await state(page)).toMatchObject({ place: 'coach', situation: 'serve' });
-  await expect(page.locator('#start')).toBeHidden();
-  await expect(page.getByRole('link', { name: /Learn/ })).toHaveCount(0);
+/** Play a lesson up to its question, and wait for the answers. */
+async function toQuestion(page: Page) {
+  await button(page, '▶ Start').click();
+  await page.waitForFunction(() => window.__sim!.state().step === 'frozen');
+}
+const answers = (page: Page) => page.getByRole('group', { name: 'Answers' }).getByRole('button');
+
+test('E2E-10 a whole lesson, from the list to its tick, and the tick is there after a reload', async ({
+  page,
+}) => {
+  test.setTimeout(90_000); // four balls, drawn without a graphics card
+  const errors = await open(page, '#learn');
+  const inList = page.getByRole('link', { name: /The speed-up/ });
+  await expect(page.locator('.count')).toHaveText('0 of 8 done');
+  await inList.click();
+  const explained = () => page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  const words = page.locator('#lesson .words');
+  const label = page.locator('#lesson .shot');
+
+  await expect(words).toContainText('Watch how high this ball is');
+  await expect(answers(page)).toHaveCount(0); // not until the question
+  await toQuestion(page);
+  await expect(words).toHaveText('Attack this one, or dink it?');
+  await answers(page).first().click();
+  await explained();
+  await expect(label).toHaveText('Avoid');
+  await expect(words).toContainText('Dink this one');
+  // Another answer, by its number.
+  await page.keyboard.press('Digit2');
+  expect((await state(page)).step).toBe('picked');
+  await explained();
+  await expect(label).toHaveText('Best choice');
+
+  await button(page, 'Next question').click();
+  await expect(page.locator('.part')).toHaveText('Question 2 of 2');
+  await page.locator('#lesson .words').click(); // off the button, so space plays
+  await page.keyboard.press('Space');
+  await page.waitForFunction(() => window.__sim!.state().step === 'frozen');
+  await page.keyboard.press('Digit1');
+  await explained();
+  await expect(page.getByRole('link', { name: 'Next lesson' })).toHaveAttribute(
+    'href',
+    '#learn/lob',
+  );
+
+  await page.getByRole('link', { name: '‹ Lessons' }).click();
+  await expect(page.locator('.count')).toHaveText('1 of 8 done');
+  await page.reload();
+  await page.waitForFunction(() => window.__sim?.ready());
+  await expect(inList).toContainText('✓ Done');
+  await expect(page.locator('.card.done')).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test('E2E-11 no verdict, in words, colour or link, before the pick', async ({ page }) => {
+  test.setTimeout(90_000);
+  await open(page, '#learn');
+  const quiet = async () => {
+    expect(await page.locator('body').innerText()).not.toMatch(/best|sometimes|avoid/i);
+    await expect(page.locator('#lesson [style*="--verdict"]')).toHaveCount(0);
+    await expect(page.locator('#lesson [aria-pressed="true"]')).toHaveCount(0);
+  };
+  await quiet();
+  for (const id of ['serve', 'speed-up', 'lob']) {
+    await page.evaluate((to) => (location.hash = `#learn/${to}`), id);
+    await expect(button(page, '▶ Start')).toBeVisible();
+    await quiet();
+    await toQuestion(page);
+    await expect(answers(page).first()).toBeVisible();
+    await quiet();
+    expect(new URL(page.url()).hash).toBe(`#learn/${id}`);
+  }
+  // Nor while it plays out: only the one they picked, once Bob has explained it.
+  await answers(page).first().click();
+  await expect(page.locator('#lesson [aria-pressed="true"]')).toHaveCount(1);
+  await page.waitForFunction(() => window.__sim!.state().step === 'explained');
+  await expect(page.locator('#lesson [style*="--verdict"]')).toHaveCount(1);
 });
