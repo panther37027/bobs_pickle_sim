@@ -26,12 +26,19 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `LSN-05` Every situation has a lesson, and its wording doesn’t give the answer away
 - `LSN-06` What the questions and the lesson-only shots say about the ball is true
 
+### Going through a lesson — `tests/unit/lesson.test.ts`
+
+- `LSN-02` The freeze comes before your swing starts, with the ball on its way, and nobody gives it away
+- `LSN-03` The steps go in order, and a lesson is ticked only once an answer has been explained
+- `LSN-07` After each lesson comes the next, and Bob gives nothing away before the pick
+
 ### Playing, words and views — `tests/unit/timeline.test.ts`
 
 - `TIM-01` Plays to the end at the speed asked, reporting each event once
 - `TIM-02` Steps from shot to shot both ways, and stops at the ends
 - `TIM-03` Can stop at each shot, exactly, and carry on
 - `TIM-04` Dragging the time pauses it, and can’t leave the take
+- `TIM-05` Won’t go past where it’s held, by playing or by hand, until it’s let go
 - `VEW-01` Each view looks at the court from above the floor, and yours is behind you
 - `WRD-01` Bob asks the question, speaks on each shot, and ends with the lesson
 - `WRD-02` Numbers are in feet, inches and miles an hour
@@ -42,6 +49,8 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `FLM-02` Any moment looks the same whether it’s come to forwards, backwards or at random
 - `FLM-03` Nobody jumps from one picture to the next
 - `FLM-04` A stroke begins before its ball and ends after it; without models there’s nobody to film
+- `FLM-05` In a lesson, a swing that waits for the freeze still meets the ball
+- `FLM-06` A take is filmed the same way every time, whatever the cast did before
 - `PTH-01` Paths appear as the ball flies, and the other choices only when comparing
 
 ### Locations — `tests/unit/location.test.ts`

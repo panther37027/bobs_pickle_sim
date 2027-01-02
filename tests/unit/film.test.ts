@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { GameAssets } from '../../src/render/assets';
-import { playOut } from '../../src/sim/situation';
+import { type Choice, type Situation, type Take, playOut } from '../../src/sim/situation';
 import { buildCast } from '../../src/teach/cast';
 import { Film, strokeAt } from '../../src/teach/film';
 import { PathView } from '../../src/teach/paths';
-import { LESSON_ONLY } from '../../src/teach/questions';
+import { type Freeze, freezeOf } from '../../src/teach/lesson';
+import { LESSONS, LESSON_ONLY } from '../../src/teach/questions';
 import { SITUATIONS } from '../../src/teach/situations';
 import { loadBodies, noAssets } from './helpers/models';
 
@@ -14,16 +15,29 @@ const all = [
   ...LESSON_ONLY,
 ].map(({ s, choice: c }) => ({ s, c, take: playOut(s.start, c) }));
 
+/** Every answer, as a lesson films it. */
+const inLessons = LESSONS.flatMap(({ situation: s, questions }) =>
+  questions.flatMap((q) =>
+    q.answers.map(({ choice: c }) => {
+      const take = playOut(s.start, c);
+      return { s, c, take, freeze: freezeOf(take, c.key) };
+    }),
+  ),
+);
+
 describe('filming a situation', () => {
   let assets: GameAssets;
   beforeAll(async () => {
     assets = await loadBodies();
   });
 
-  it('FLM-01 in every situation, the paddle is on the ball at the moment of every hit', () => {
+  /** Film each, and check that the paddle is on the ball at every hit. */
+  const meetsEveryBall = (
+    films: readonly { s: Situation; c: Choice; take: Take; freeze?: Freeze }[],
+  ) => {
     const cast = buildCast(assets)!;
     const face = new THREE.Vector3();
-    for (const { s, c, take } of all) {
+    for (const { s, c, take, freeze } of films) {
       const at = new Map<number, number>();
       // Watch the figures as they're filmed.
       const watched = cast.players.map((p, i) => {
@@ -37,11 +51,19 @@ describe('filming a situation', () => {
         };
         return () => (p.update = update);
       });
-      new Film(take, cast);
+      new Film(take, cast, freeze);
       for (const undo of watched) undo();
       for (const h of take.hits)
         expect(at.get(h.shot), `${s.id}/${c.id} shot ${h.shot}`).toBeLessThan(0.25);
     }
+  };
+
+  it('FLM-01 in every situation, the paddle is on the ball at the moment of every hit', () => {
+    meetsEveryBall(all);
+  });
+
+  it('FLM-05 in a lesson, a swing that waits for the freeze still meets the ball', () => {
+    meetsEveryBall(inLessons);
   });
 
   it('FLM-02 any moment looks the same whether it’s come to forwards, backwards or at random', () => {
@@ -63,6 +85,24 @@ describe('filming a situation', () => {
     const before = look(1);
     skeleton.update();
     expect(skeleton.boneMatrices).toEqual(before);
+  });
+
+  it('FLM-06 a take is filmed the same way every time, whatever the cast did before', () => {
+    const cast = buildCast(assets)!;
+    const shots = (film: Film, take: Take) =>
+      [0, 0.25, 0.5, 0.75, 1].map((part) => {
+        film.show(take.length * part, cast.mesh);
+        return cast.mesh.skeleton.boneMatrices!.slice();
+      });
+    const [{ take }, other] = [all[3]!, all[7]!];
+    const first = shots(new Film(take, cast), take);
+    new Film(other.take, cast);
+    const again = shots(new Film(take, cast), take);
+    first.forEach((joints, i) => {
+      let most = 0;
+      joints.forEach((v, j) => (most = Math.max(most, Math.abs(v - again[i]![j]!))));
+      expect(most, `picture ${i}`).toBeLessThan(1e-4);
+    });
   });
 
   it('FLM-03 nobody jumps from one picture to the next', () => {
