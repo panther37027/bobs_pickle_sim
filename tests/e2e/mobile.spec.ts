@@ -67,3 +67,36 @@ test('E2E-22 held upright, it all still fits', async ({ page }) => {
   if ((await look.getAttribute('open')) !== null) await look.locator('summary').tap();
   await fits(page);
 });
+
+test('E2E-24 the opening screen and the way back to it fit, and work by touch', async ({
+  page,
+}) => {
+  await page.addInitScript(() => (window.__lessonsOpen = true));
+  await open(page);
+  const size = page.viewportSize()!;
+  for (const [width, height] of [
+    [size.width, size.height],
+    [size.height, size.width],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    for (const name of [/^Coach/, /^Learn/]) {
+      const box = (await page.getByRole('link', { name }).boundingBox())!;
+      expect(box.height).toBeGreaterThan(43);
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.y).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+  }
+  await page.setViewportSize(size);
+  await page.getByRole('link', { name: /^Coach/ }).tap();
+  await expect(page.locator('#timeline')).toBeVisible();
+  await fits(page);
+  // The way back hasn't squeezed the row of buttons out of its box.
+  const spills = await page
+    .locator('.row')
+    .evaluate((row) => [row, ...row.children].some((el) => el.scrollWidth > el.clientWidth + 1));
+  expect(spills).toBe(false);
+  await page.getByRole('link', { name: 'Coach or Learn' }).tap();
+  await expect(page.getByRole('link', { name: /^Learn/ })).toBeVisible();
+});

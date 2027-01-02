@@ -58,6 +58,11 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `FLM-06` A take is filmed the same way every time, whatever the cast did before
 - `PTH-01` Paths appear as the ball flies, and the other choices only when comparing
 
+### Links — `tests/unit/links.test.ts`
+
+- `LNK-01` Go to the opening screen, a situation, or a lesson, and give nothing away
+- `LNK-02` Until lessons are open, every link goes to the coach’s tool
+
 ### Locations — `tests/unit/location.test.ts`
 
 - `LOC-01` A link opens the simulator at its location: /gym, ?location=gym or #gym
@@ -74,9 +79,12 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-07` Every location opens by its link or from the list
 - `E2E-08` Credits name everyone, and the version
 - `E2E-09` Still opens, without players, if the models can’t be loaded
+- `E2E-12` The opening screen leads to Coach and Learn and back, and v0.1 links still work
+- `E2E-13` Until lessons are ready, nothing leads to them
 - `E2E-20` Plays by touch, with everything on the screen and big enough to tap
 - `E2E-21` The View panel opens and closes, and changes the view
 - `E2E-22` Held upright, it all still fits
+- `E2E-24` The opening screen and the way back to it fit, and work by touch
 
 ## Kept from the game
 
