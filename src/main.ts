@@ -186,7 +186,9 @@ function hitBall(shot: Shot): void {
 const viewFor = (p: Practice): ViewId =>
   p.takeFrom.z > DEEP && !p.timeline.playing && (p.step === 'ready' || p.step === 'over')
     ? 'aim'
-    : 'you';
+    : p.serving
+      ? 'serve'
+      : 'you';
 const DEEP = 4;
 let practiceView: ViewId | null = null;
 function aimBall(at: Spot): void {
@@ -290,7 +292,7 @@ function lookFrom(id: ViewId): void {
   const aspect = frameView();
   // A wide window has room at the sides, so come closer: on a phone held sideways it's small.
   if (id === 'aim' && aspect > 1.5) pose.fov = 42;
-  goal = id === 'you' || id === 'aim' ? pose : fitCourt(pose, aspect);
+  goal = id === 'you' || id === 'aim' || id === 'serve' ? pose : fitCourt(pose, aspect);
   if (reducedMotion.matches || !ready) arrive();
   showSettings();
 }

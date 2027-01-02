@@ -98,7 +98,7 @@ export class PracticePanel {
           ? 'Good shot'
           : 'Not quite'
         : played
-          ? played.choice.shots[Math.max(1, timeline.shot)]!.label
+          ? played.choice.shots[Math.max(played.choice.key, timeline.shot)]!.label
           : 'Your turn',
     );
     this.label.style.color =

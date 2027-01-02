@@ -2,6 +2,13 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## v0.3.2 — 2027-01-02
+
+### Added
+
+- **Play the serve yourself**, at the end of its lesson or at `#learn/serve/play`: aim in the box diagonally across from you, and press Serve or High serve just after you let go of the ball. It falls in slow motion, seen from the side. A good serve lands within 5 ft of their baseline, low or high.
+- The receiver lets it bounce, then returns it: from behind the baseline if it's deep, or from inside the court if it's short.
+
 ## v0.3.1 — 2027-01-02
 
 ### Added

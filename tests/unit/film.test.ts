@@ -109,8 +109,9 @@ describe('filming a situation', () => {
   it('FLM-07 a shot being played is filmed as it happens, and the paddle meets the ball however late the press', () => {
     const cast = buildCast(assets)!;
     const face = new THREE.Vector3();
+    // A serve is only falling for 0.26 s.
     const presses = PLAY_LESSONS.flatMap((lesson) =>
-      [0.27, 0.14, 0.035].map((before, i) => ({ lesson, before, i })),
+      [0.25, 0.14, 0.035].map((before, i) => ({ lesson, before, i })),
     );
     for (const { lesson, before, i } of presses) {
       const p = new Practice(lesson, 3);
@@ -124,7 +125,7 @@ describe('filming a situation', () => {
       let early: [number, Float32Array] | null = null;
       while (p.step !== 'over') {
         p.advance(1 / 60);
-        if (!p.played && p.timeline.t >= p.hitAt - before && p.hit(p.shots[i]!))
+        if (!p.played && p.timeline.t >= p.hitAt - before && p.hit(p.shots[i % p.shots.length]!))
           film.retake(p.take, p.freeze);
         const now = joints();
         if (!early && p.timeline.t > 1) early = [p.timeline.t, now];
