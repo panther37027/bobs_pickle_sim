@@ -7,12 +7,12 @@ import {
   PLAY_LESSONS,
   type Played,
   Practice,
-  SHOTS,
   type Shot,
   isGood,
 } from '../../src/teach/practice';
+import type { Lesson } from '../../src/teach/questions';
 
-const lesson = PLAY_LESSONS[0]!;
+const [third, dinking] = PLAY_LESSONS as [Lesson, Lesson];
 /** The best moment to press, seconds before the ball arrives: see gradeFor. */
 const IDEAL = 0.14;
 const KITCHEN = { x: 0, z: -1.4 };
@@ -22,7 +22,13 @@ const until = (p: Practice, done: () => boolean) => {
   expect(done()).toBe(true);
 };
 /** One ball, from sending it to Bob's tip. */
-function play(shot: Shot, aim = KITCHEN, before = IDEAL, seed = 1): { p: Practice; it: Played } {
+function play(
+  lesson: Lesson,
+  shot: Shot,
+  aim = KITCHEN,
+  before = IDEAL,
+  seed = 1,
+): { p: Practice; it: Played } {
   const p = new Practice(lesson, seed);
   p.aimAt(aim);
   p.send();
@@ -43,20 +49,23 @@ const AIMS = [
   { x: -2.7, z: -6.2 },
 ];
 /** All sorts of shots, well and badly hit. */
-const many = SHOTS.flatMap(({ type }) =>
-  AIMS.flatMap((aim) =>
-    [0.05, IDEAL, 0.25].flatMap((before) =>
-      [1, 2, 3, 4].map((seed) => ({
-        name: `${type} to ${aim.x}, ${aim.z}, ${before} s before (${seed})`,
-        ...play(type, aim, before, seed),
-      })),
+const many = PLAY_LESSONS.flatMap((lesson) =>
+  new Practice(lesson, 1).shots.flatMap((shot) =>
+    AIMS.flatMap((aim) =>
+      [0.05, IDEAL, 0.25].flatMap((before) =>
+        [1, 2, 3, 4].map((seed) => ({
+          name: `${lesson.situation.id}: ${shot} to ${aim.x}, ${aim.z}, ${before} s before (${seed})`,
+          ...play(lesson, shot, aim, before, seed),
+        })),
+      ),
     ),
   ),
 );
 
 describe('playing the shot', () => {
   it('PRC-01 the ball can be hit from its bounce until it arrives, once, and a missed one goes by', () => {
-    const p = new Practice(lesson, 1);
+    expect([third, dinking].map((l) => new Practice(l, 1).shots[0])).toEqual(['drop', 'dink']);
+    const p = new Practice(dinking, 1);
     expect(p.step).toBe('ready');
     expect(p.hit('dink')).toBe(false);
     expect(p.send()).toBe(true);
@@ -82,21 +91,25 @@ describe('playing the shot', () => {
   });
 
   it('PRC-02 everything’s the same until they hit it, whatever they hit', () => {
-    const { take: before, hitAt } = new Practice(lesson, 1);
-    for (const { name, it } of many)
-      for (let t = 0; t <= hitAt; t += 0.05) {
-        expect(it.take.ballAt(t), `${name} at ${t}`).toEqual(before.ballAt(t));
+    const before = new Map(PLAY_LESSONS.map((l) => [l, new Practice(l, 1).take]));
+    for (const { name, p, it } of many)
+      for (let t = 0; t <= p.hitAt; t += 0.05) {
+        expect(it.take.ballAt(t), `${name} at ${t}`).toEqual(before.get(p.lesson)!.ballAt(t));
         for (const who of [0, 1, 2, 3]) {
-          const [a, b] = [it.take.feetAt(who, t), before.feetAt(who, t)];
+          const [a, b] = [it.take.feetAt(who, t), before.get(p.lesson)!.feetAt(who, t)];
           expect(Math.hypot(a.x - b.x, a.z - b.z), `${name} at ${t}`).toBeLessThan(1e-9);
         }
       }
   });
 
-  it('PRC-03 a well-timed dink into the kitchen is good, and aiming or timing badly tells', () => {
-    const good = (shot: Shot, aim: typeof KITCHEN, before = IDEAL) =>
-      Array.from({ length: 30 }, (_, seed) => play(shot, aim, before, seed * 101).it).filter(isGood)
-        .length;
+  it('PRC-03 a well-timed dink or drop into the kitchen is good, and aiming or timing badly tells', () => {
+    const goodIn =
+      (lesson: Lesson) =>
+      (shot: Shot, aim: typeof KITCHEN, before = IDEAL): number =>
+        Array.from({ length: 30 }, (_, i) => play(lesson, shot, aim, before, i * 101).it).filter(
+          isGood,
+        ).length;
+    const good = goodIn(dinking);
     expect(good('dink', KITCHEN)).toBe(30);
     expect(good('dink', { x: -1.9, z: -1.4 })).toBe(30); // as Bob does it
     expect(good('dink', { x: 0, z: -4 })).toBe(0);
@@ -105,6 +118,17 @@ describe('playing the shot', () => {
     // Close to the kitchen line there's less room for a badly timed one.
     const edge = { x: 0, z: -1.95 };
     expect(good('dink', edge, 0.05)).toBeLessThan(good('dink', edge));
+
+    // A drop comes from further back, so it's harder: timing tells anywhere.
+    const drops = goodIn(third);
+    expect(drops('drop', KITCHEN)).toBeGreaterThanOrEqual(28);
+    expect(drops('drop', { x: -1.1, z: -1.3 })).toBeGreaterThanOrEqual(28); // as Bob does it
+    for (const badly of [0.05, 0.28]) {
+      expect(drops('drop', KITCHEN, badly)).toBeLessThan(28);
+      expect(drops('drop', KITCHEN, badly)).toBeGreaterThan(12); // but not hopeless
+    }
+    expect(drops('drop', { x: 0, z: -4 })).toBe(0);
+    expect(drops('drive', { x: 1.1, z: -4.6 })).toBe(0);
   });
 
   it('PRC-04 the other side only does what people can, and by the rules', () => {
@@ -152,8 +176,12 @@ describe('playing the shot', () => {
       const { lands } = it;
       if (flight.lands && lands) expect(lands, at).toEqual(flight.lands);
       claim(
-        /^Good dink/,
-        it.shot === 'dink' && lands !== null && inKitchen(lands.x, lands.z) && !it.attacked,
+        /^Good (dink|drop)/,
+        says.startsWith(`Good ${p.taught}:`) &&
+          it.shot === p.taught &&
+          lands !== null &&
+          inKitchen(lands.x, lands.z) &&
+          !it.attacked,
       );
       claim(/^Into the net/, flight.overNet !== null && flight.overNet < 0);
       claim(/^Out/, !isIn(lands?.x ?? 0, lands?.z ?? 0));
@@ -164,20 +192,25 @@ describe('playing the shot', () => {
         it.attacked && answer!.at.y > netHeightAt(answer!.at.x),
       );
       claim(/couldn’t hit it down/, !it.attacked);
+      claim(/got it back/, answer !== undefined && !it.attacked);
+      claim(/still deep in your court/, answer !== undefined && take.feetAt(0, answer.t).z > 5);
+      claim(/got past them/, choice.ending === 'winner' && answer === undefined);
+      claim(/Practise the/, says.includes(`Practise the ${p.taught}.`) || it.shot === 'lob');
+      claim(/practise the/, says.includes(`practise the ${p.taught}.`));
       claim(/pressed early/, it.grade === 'early');
       claim(/pressed late/, it.grade === 'late');
-      claim(/^Good dink: just/, flight.overNet! < 0.04);
+      claim(/^Good \w+: just/, flight.overNet! < 0.04);
       expect(choice.ending === 'net', at).toBe(says.startsWith('Into the net'));
       expect(choice.ending === 'out', at).toBe(says.startsWith('Out'));
       expect(says.length, at).toBeLessThan(170); // it has to fit
-      expect(p.results[0], at).toBe(says.startsWith('Good dink'));
+      expect(p.results[0], at).toBe(says.startsWith('Good '));
     }
     // Every one of those has come up, bar the rarest.
-    expect(said.size).toBeGreaterThanOrEqual(9);
+    expect(said.size).toBeGreaterThanOrEqual(13);
   });
 
   it('PRC-06 five balls make a round, with a score; then it starts again', () => {
-    const p = new Practice(lesson, 5);
+    const p = new Practice(dinking, 5);
     for (let n = 1; n <= BALLS; n++) {
       p.send();
       expect(p.ball).toBe(n);

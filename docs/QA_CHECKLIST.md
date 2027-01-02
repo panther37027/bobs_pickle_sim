@@ -37,7 +37,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 
 - `PRC-01` The ball can be hit from its bounce until it arrives, once, and a missed one goes by
 - `PRC-02` Everything’s the same until they hit it, whatever they hit
-- `PRC-03` A well-timed dink into the kitchen is good, and aiming or timing badly tells
+- `PRC-03` A well-timed dink or drop into the kitchen is good, and aiming or timing badly tells
 - `PRC-04` The other side only does what people can, and by the rules
 - `PRC-05` What Bob says about the shot is true of it
 - `PRC-06` Five balls make a round, with a score; then it starts again
@@ -94,6 +94,7 @@ Every automated test has an ID (such as `SIT-04`), which is also in the test's n
 - `E2E-12` The opening screen leads to Coach and Learn and back, and v0.1 links still work
 - `E2E-14` What can go wrong is offered only after an answer, then plays and is explained
 - `E2E-15` From the dink lesson to playing it: aim, hit, a tip, a replay, and the next ball
+- `E2E-16` The third shot can be played too, with its own shots
 - `E2E-20` Plays by touch, with everything on the screen and big enough to tap
 - `E2E-21` The View panel opens and closes, and changes the view
 - `E2E-22` Held upright, it all still fits

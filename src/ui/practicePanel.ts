@@ -5,7 +5,7 @@
 import { VERDICT_COLORS } from '../teach/paths';
 import { cssColor } from '../render/color';
 import { lessonAfter } from '../teach/lesson';
-import { BALLS, ENOUGH, type Practice, SHOTS, type Shot } from '../teach/practice';
+import { BALLS, ENOUGH, type Practice, type Shot } from '../teach/practice';
 import { h } from './dom';
 import { LEARN_LINK, lessonLink } from './links';
 
@@ -27,26 +27,16 @@ export class PracticePanel {
   private readonly label = h('strong', { class: 'shot' });
   private readonly score = h('span', { class: 'score' });
   private readonly words = h('p', { class: 'words', 'aria-live': 'polite' });
-  private readonly shots: HTMLElement[];
+  private readonly shots = h('div', { class: 'answers', role: 'group', 'aria-label': 'Shots' });
   private readonly send: HTMLElement;
   private readonly again: HTMLElement;
   private readonly onward = h('a', { class: 'onward' });
   private readonly card: HTMLElement;
 
-  constructor(host: HTMLElement, act: PracticeActions) {
-    this.shots = SHOTS.map(({ type, name }) =>
-      h(
-        'button',
-        {
-          type: 'button',
-          // As the finger lands, not when it lifts: it's the timing that counts.
-          onpointerdown: () => act.hit(type),
-          // From the keyboard or a screen reader there's only a click.
-          onclick: (e) => void ((e as MouseEvent).detail === 0 && act.hit(type)),
-        },
-        name,
-      ),
-    );
+  constructor(
+    host: HTMLElement,
+    private readonly act: PracticeActions,
+  ) {
     this.send = h('button', { type: 'button', class: 'main', onclick: () => act.send() });
     this.again = h('button', { type: 'button', onclick: () => act.replay() }, '↻ Replay');
     this.card = h(
@@ -54,7 +44,7 @@ export class PracticePanel {
       { id: 'practice', 'aria-label': 'Bob says' },
       h('div', { class: 'head' }, h('span', { class: 'who' }, 'Bob'), this.label),
       this.words,
-      h('div', { class: 'answers', role: 'group', 'aria-label': 'Shots' }, ...this.shots),
+      this.shots,
       h('div', { class: 'ways' }, this.again, this.send, this.onward),
     );
     host.append(
@@ -70,6 +60,7 @@ export class PracticePanel {
 
   open(p: Practice): void {
     const { lesson } = p;
+    this.shots.replaceChildren(...p.shots.map((shot) => this.button(shot)));
     this.back.setAttribute('href', lessonLink(lesson));
     show(this.title, `Play ${lesson.situation.title.replace(/^The/, 'the')}`);
     const after = lessonAfter(lesson);
@@ -77,6 +68,20 @@ export class PracticePanel {
     this.onward.setAttribute('href', after ? lessonLink(after) : LEARN_LINK);
     this.now(p);
     this.title.focus();
+  }
+
+  private button(shot: Shot): HTMLElement {
+    return h(
+      'button',
+      {
+        type: 'button',
+        // As the finger lands, not when it lifts: it's the timing that counts.
+        onpointerdown: () => this.act.hit(shot),
+        // From the keyboard or a screen reader there's only a click.
+        onclick: (e) => void ((e as MouseEvent).detail === 0 && this.act.hit(shot)),
+      },
+      shot[0]!.toUpperCase() + shot.slice(1),
+    );
   }
 
   /** What's true at this moment. */
@@ -103,9 +108,9 @@ export class PracticePanel {
       : p.good >= ENOUGH
         ? ` That’s ${p.good} good out of ${BALLS}: well played!`
         : ` That’s ${p.good} good out of ${BALLS}. Go for ${ENOUGH}.`;
-    const key = step === 'over' && played ? ' Bob’s dink is in blue.' : '';
+    const key = step === 'over' && played ? ` Bob’s ${p.taught} is in blue.` : '';
     show(this.words, p.says + key + total);
-    for (const el of this.shots) el.setAttribute('aria-disabled', String(step !== 'now'));
+    for (const el of this.shots.children) el.setAttribute('aria-disabled', String(step !== 'now'));
     const under = step === 'coming' || step === 'now' || step === 'away';
     this.send.classList.toggle('waiting', under && !paused);
     show(

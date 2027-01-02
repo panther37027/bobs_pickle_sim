@@ -6,7 +6,7 @@ import { buildCast } from '../../src/teach/cast';
 import { Film, strokeAt } from '../../src/teach/film';
 import { PathView } from '../../src/teach/paths';
 import { type Freeze, freezeOf } from '../../src/teach/lesson';
-import { PLAY_LESSONS, Practice, SHOTS } from '../../src/teach/practice';
+import { PLAY_LESSONS, Practice } from '../../src/teach/practice';
 import { LESSONS, LESSON_ONLY } from '../../src/teach/questions';
 import { SITUATIONS } from '../../src/teach/situations';
 import { loadBodies, noAssets } from './helpers/models';
@@ -109,8 +109,11 @@ describe('filming a situation', () => {
   it('FLM-07 a shot being played is filmed as it happens, and the paddle meets the ball however late the press', () => {
     const cast = buildCast(assets)!;
     const face = new THREE.Vector3();
-    for (const [i, before] of [0.27, 0.14, 0.035].entries()) {
-      const p = new Practice(PLAY_LESSONS[0]!, 3);
+    const presses = PLAY_LESSONS.flatMap((lesson) =>
+      [0.27, 0.14, 0.035].map((before, i) => ({ lesson, before, i })),
+    );
+    for (const { lesson, before, i } of presses) {
+      const p = new Practice(lesson, 3);
       p.send();
       const film = new Film(p.take, cast, p.freeze, true);
       const joints = () => {
@@ -121,7 +124,7 @@ describe('filming a situation', () => {
       let early: [number, Float32Array] | null = null;
       while (p.step !== 'over') {
         p.advance(1 / 60);
-        if (!p.played && p.timeline.t >= p.hitAt - before && p.hit(SHOTS[i]!.type))
+        if (!p.played && p.timeline.t >= p.hitAt - before && p.hit(p.shots[i]!))
           film.retake(p.take, p.freeze);
         const now = joints();
         if (!early && p.timeline.t > 1) early = [p.timeline.t, now];

@@ -27,7 +27,7 @@ import { SHIRTS, buildCast } from './teach/cast';
 import { Film } from './teach/film';
 import { type Freeze, LessonRun } from './teach/lesson';
 import { PathView } from './teach/paths';
-import { Practice, SHOTS, type Shot } from './teach/practice';
+import { Practice, type Shot } from './teach/practice';
 import { Progress } from './teach/progress';
 import type { Answer } from './teach/questions';
 import { SITUATIONS, findSituation } from './teach/situations';
@@ -179,6 +179,16 @@ function sendBall(): void {
 function hitBall(shot: Shot): void {
   if (practice?.hit(shot)) stageBall(practice);
 }
+/**
+ * From deep in the court, their kitchen's too thin a strip to aim at from behind you. So it's seen
+ * from over the net between balls, which also shows where the last one went.
+ */
+const viewFor = (p: Practice): ViewId =>
+  p.takeFrom.z > DEEP && !p.timeline.playing && (p.step === 'ready' || p.step === 'over')
+    ? 'aim'
+    : 'you';
+const DEEP = 4;
+let practiceView: ViewId | null = null;
 function aimBall(at: Spot): void {
   if (practice?.aimAt(at)) dirty = true;
 }
@@ -202,7 +212,7 @@ function go(to: Place): void {
   } else if (practice) {
     stageBall(practice);
     practicePanel.open(practice);
-    view = 'you';
+    view = practiceView = viewFor(practice);
   } else if (to.at === 'coach') choose(to.situation, to.choice);
   else choose(FIRST.situation, FIRST.choice);
   // There's more or less of the window to show the court in.
@@ -278,7 +288,9 @@ function lookFrom(id: ViewId): void {
   const pose = viewPose(id, you);
   // From behind you isn't a view of the whole court, so a narrow window needn't widen it.
   const aspect = frameView();
-  goal = id === 'you' ? pose : fitCourt(pose, aspect);
+  // A wide window has room at the sides, so come closer: on a phone held sideways it's small.
+  if (id === 'aim' && aspect > 1.5) pose.fov = 42;
+  goal = id === 'you' || id === 'aim' ? pose : fitCourt(pose, aspect);
   if (reducedMotion.matches || !ready) arrive();
   showSettings();
 }
@@ -448,6 +460,8 @@ function frame(ms: number): void {
   moveCamera(dt);
   const { playing } = line();
   hear((practice ?? run ?? timeline).advance(dt));
+  // Only when it changes, so a view turned by hand stays.
+  if (practice && viewFor(practice) !== practiceView) lookFrom((practiceView = viewFor(practice)));
   if (run?.done) progress.finish(run.lesson.situation.id);
   if (!playing && !dirty) {
     resolution.pause();
@@ -479,10 +493,10 @@ function lessonKey(lesson: LessonRun, e: KeyboardEvent): void {
 function practiceKey(p: Practice, e: KeyboardEvent): void {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const way = AIM_KEYS[e.code];
-  const shot = SHOTS[Number(e.key) - 1];
+  const shot = p.shots[Number(e.key) - 1];
   if (way) aimBall({ x: p.aim.x + way[0] * AIM_STEP, z: p.aim.z + way[1] * AIM_STEP });
   else if (e.repeat) return;
-  else if (shot) hitBall(shot.type);
+  else if (shot) hitBall(shot);
   else if (e.code === 'Space' && !(e.target as Element).closest?.('a, button')) sendBall();
   else return;
   e.preventDefault();
@@ -596,6 +610,10 @@ window.__sim = {
   }),
   ball: () => take.ballAt(line().t),
   aim: () => practice && { ...practice.aim },
+  onScreen: (x, z) => {
+    const p = new Vector3(x, 0, z).project(camera);
+    return { x: ((p.x + 1) / 2) * window.innerWidth, y: ((1 - p.y) / 2) * window.innerHeight };
+  },
   camera: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
   renderInfo: () => ({
     calls: renderer.info.render.calls,

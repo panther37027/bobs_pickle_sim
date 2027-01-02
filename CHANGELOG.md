@@ -2,6 +2,16 @@
 
 Before v0.1.0 this was the game [pickleball_1226](https://github.com/panther37027/pickleball_1226), up to its v1.18.0.
 
+## v0.3.1 — 2027-01-02
+
+### Added
+
+- **Play the third shot yourself**, at the end of its lesson or at `#learn/third-shot/play`: aim, and press Drop, Drive or Lob in time. A good drop lands in their kitchen, where they can't attack it. It's harder than the dink, so timing matters more.
+
+### Changed
+
+- When you play a shot, the other side blocks a fast ball instead of always hitting it down.
+
 ## v0.3.0 — 2027-01-02
 
 ### Added

@@ -357,3 +357,22 @@ test('E2E-15 from the dink lesson to playing it: aim, hit, a tip, a replay, and 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('5. The dink');
   expect(errors).toEqual([]);
 });
+
+test('E2E-16 the third shot can be played too, with its own shots', async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = await open(page, '#learn/third-shot/play');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Play the third shot');
+  const shots = page.getByRole('group', { name: 'Shots' }).getByRole('button');
+  await expect(shots).toHaveText(['Drop', 'Drive', 'Lob']);
+  expect((await state(page)).view).toBe('aim'); // over the net, to pick a spot
+  const hit = swing(page, '1');
+  await button(page, '▶ Start').click();
+  await hit;
+  expect(await state(page)).toMatchObject({ step: 'away', situation: 'third-shot', view: 'you' });
+  await page.waitForFunction(() => window.__sim!.state().step === 'over');
+  await expect(page.locator('#practice .words')).toContainText('Bob’s drop is in blue.');
+  // Another lesson's shots replace these.
+  await page.evaluate(() => (location.hash = '#learn/dink/play'));
+  await expect(shots).toHaveText(['Dink', 'Drive', 'Lob']);
+  expect(errors).toEqual([]);
+});
